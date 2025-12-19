@@ -1,4 +1,7 @@
+import { Link } from "wouter";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 import broadcastImage from "@assets/generated_images/corporate_broadcast_event.png";
 import contentImage from "@assets/generated_images/brand_content_production_shoot.png";
 import culinaryImage from "@assets/generated_images/culinary_activation_showcase.png";
@@ -21,51 +24,60 @@ export default function WhatWeDo() {
 
       <section className="py-24 px-6 lg:px-8 border-t border-border/20">
         <div className="max-w-6xl mx-auto">
-          <div className="space-y-24">
+          <div className="space-y-32">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="aspect-[4/3] rounded-sm overflow-hidden">
                 <img
                   src={broadcastImage}
-                  alt="Corporate broadcast event"
+                  alt="Corporate event at The LiteBox"
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div className="space-y-4">
-                <h2 className="text-2xl font-light">Corporate Broadcast</h2>
+              <div className="space-y-6">
+                <h2 className="text-2xl font-light">Events</h2>
                 <p className="text-muted-foreground font-light leading-relaxed">
-                  Multi-camera production for executive town halls, investor meetings, 
-                  panel discussions, and hybrid events. Live streaming to any platform 
-                  with real-time graphics and monitoring. Professional crew and broadcast-quality 
-                  equipment included.
+                  A venue designed for corporate events with integrated broadcast capability. 
+                  Town halls, product launches, panel discussions, and hybrid gatherings. 
+                  Professional crew and equipment included.
                 </p>
-                <ul className="space-y-2 text-sm text-muted-foreground/70 font-light pt-2">
-                  <li>Town halls and all-hands meetings</li>
+                <ul className="space-y-2 text-sm text-muted-foreground/70 font-light">
+                  <li>Executive town halls and all-hands</li>
                   <li>Product launches and announcements</li>
-                  <li>Panel discussions and fireside chats</li>
-                  <li>Investor presentations</li>
+                  <li>Panel discussions and investor presentations</li>
+                  <li>Hybrid conferences and webinars</li>
                 </ul>
+                <Link href="/events">
+                  <Button variant="ghost" className="gap-2 pl-0" data-testid="link-events">
+                    Learn more <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
               </div>
             </div>
 
             <div className="grid lg:grid-cols-2 gap-12 items-center">
-              <div className="order-2 lg:order-1 space-y-4">
-                <h2 className="text-2xl font-light">Brand Content</h2>
+              <div className="order-2 lg:order-1 space-y-6">
+                <h2 className="text-2xl font-light">Content Production</h2>
                 <p className="text-muted-foreground font-light leading-relaxed">
                   Production days designed for efficiency. Executive interviews, campaign footage, 
                   testimonials, and brand storytelling. Controlled environment with flexible 
-                  configurations. Post-production support available.
+                  configurations.
                 </p>
-                <ul className="space-y-2 text-sm text-muted-foreground/70 font-light pt-2">
+                <ul className="space-y-2 text-sm text-muted-foreground/70 font-light">
                   <li>Executive and thought leadership video</li>
                   <li>Customer testimonials</li>
                   <li>Product and campaign shoots</li>
                   <li>Social content capture</li>
                 </ul>
+                <Link href="/content-production">
+                  <Button variant="ghost" className="gap-2 pl-0" data-testid="link-content-production">
+                    Learn more <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
               </div>
               <div className="order-1 lg:order-2 aspect-[4/3] rounded-sm overflow-hidden">
                 <img
                   src={contentImage}
-                  alt="Brand content production"
+                  alt="Content production at The LiteBox"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -75,23 +87,28 @@ export default function WhatWeDo() {
               <div className="aspect-[4/3] rounded-sm overflow-hidden">
                 <img
                   src={culinaryImage}
-                  alt="Culinary activation"
+                  alt="Culinary activation at The LiteBox"
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <h2 className="text-2xl font-light">Culinary Activations</h2>
                 <p className="text-muted-foreground font-light leading-relaxed">
                   Commercial kitchen and designed bar fully integrated with production capability. 
-                  Chef collaborations, recipe content, cocktail development. Private tastings 
-                  and hospitality brand experiences with content capture built in.
+                  Chef collaborations, recipe content, cocktail development, and hospitality 
+                  brand experiences.
                 </p>
-                <ul className="space-y-2 text-sm text-muted-foreground/70 font-light pt-2">
+                <ul className="space-y-2 text-sm text-muted-foreground/70 font-light">
                   <li>Recipe and cooking content</li>
                   <li>Cocktail and spirits programming</li>
                   <li>Chef collaborations</li>
                   <li>Brand tasting experiences</li>
                 </ul>
+                <Link href="/culinary">
+                  <Button variant="ghost" className="gap-2 pl-0" data-testid="link-culinary">
+                    Learn more <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
               </div>
             </div>
           </div>
@@ -115,6 +132,20 @@ export default function WhatWeDo() {
               <p>Green room and hospitality</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="py-32 px-6 lg:px-8 border-t border-border/20">
+        <div className="max-w-2xl mx-auto text-center space-y-8">
+          <h2 className="text-2xl font-light">Ready to get started?</h2>
+          <p className="text-muted-foreground font-light">
+            Schedule a walkthrough to see the space and discuss your project.
+          </p>
+          <Link href="/visit">
+            <Button variant="outline" size="lg" data-testid="button-cta-main">
+              Schedule a walkthrough
+            </Button>
+          </Link>
         </div>
       </section>
     </PublicLayout>

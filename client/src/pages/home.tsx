@@ -35,7 +35,7 @@ export default function Home() {
               Two distinct studios in Hartford, Connecticut. Designed with intention.
             </p>
             <p className="text-lg font-light text-muted-foreground/70 leading-relaxed max-w-2xl">
-              Corporate broadcast. Brand content. Culinary activations.
+              Events. Content production. Culinary activations.
               Everything integrated. Nothing complicated.
             </p>
           </div>

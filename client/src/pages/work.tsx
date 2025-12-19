@@ -10,7 +10,7 @@ type Category = "all" | "broadcast" | "content" | "culinary";
 
 const categories: { value: Category; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "broadcast", label: "Broadcast" },
+  { value: "broadcast", label: "Events" },
   { value: "content", label: "Content" },
   { value: "culinary", label: "Culinary" },
 ];
@@ -18,7 +18,7 @@ const categories: { value: Category; label: string }[] = [
 const sampleProjects = [
   {
     id: "sample-1",
-    title: "Executive Town Hall Series",
+    title: "Global Leadership Summit",
     client: "Fortune 500 Financial Services",
     category: "broadcast",
     image: broadcastImage,

@@ -12,6 +12,9 @@ import Space from "@/pages/space";
 import WhatWeDo from "@/pages/what-we-do";
 import Work from "@/pages/work";
 import Visit from "@/pages/visit";
+import Events from "@/pages/services/events";
+import ContentProduction from "@/pages/services/content-production";
+import Culinary from "@/pages/services/culinary";
 import NotFound from "@/pages/not-found";
 
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -53,6 +56,9 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/space" component={Space} />
       <Route path="/what-we-do" component={WhatWeDo} />
+      <Route path="/events" component={Events} />
+      <Route path="/content-production" component={ContentProduction} />
+      <Route path="/culinary" component={Culinary} />
       <Route path="/work" component={Work} />
       <Route path="/visit" component={Visit} />
 
