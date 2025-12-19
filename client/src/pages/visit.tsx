@@ -29,7 +29,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Valid email required"),
   company: z.string().optional(),
-  inquiryType: z.enum(["broadcast", "studio_a", "studio_b", "general"]),
+  inquiryType: z.enum(["broadcast", "studio_a", "studio_b", "not_sure"]),
   message: z.string().optional(),
 });
 
@@ -45,7 +45,7 @@ export default function Visit() {
       name: "",
       email: "",
       company: "",
-      inquiryType: "general",
+      inquiryType: "not_sure",
       message: "",
     },
   });
@@ -179,7 +179,7 @@ export default function Visit() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="general">General inquiry</SelectItem>
+                          <SelectItem value="not_sure">General inquiry</SelectItem>
                           <SelectItem value="broadcast">
                             Corporate broadcast
                           </SelectItem>
