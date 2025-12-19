@@ -32,14 +32,14 @@ Preferred communication style: Simple, everyday language.
 - **Runtime:** Node.js with Express
 - **Language:** TypeScript with ES modules
 - **API Pattern:** RESTful endpoints under `/api` prefix
-- **Authentication:** Replit Auth with OpenID Connect, session-based with PostgreSQL session store
+- **Authentication:** Custom email/password authentication with bcrypt, session-based with PostgreSQL session store
 - **Build Output:** esbuild bundles server to CommonJS for production
 
 **Key Server Components:**
 - `server/routes.ts` - API route definitions for leads, content, case studies
 - `server/storage.ts` - Data access layer interface with Drizzle ORM implementation
 - `server/db.ts` - PostgreSQL connection pool configuration
-- `server/replit_integrations/auth/` - Authentication middleware and user storage
+- `server/auth.ts` - Custom authentication middleware with bcrypt password hashing
 
 ### Data Storage
 - **Database:** PostgreSQL via Drizzle ORM
@@ -52,30 +52,30 @@ Preferred communication style: Simple, everyday language.
 - `testimonials` - Client testimonials
 - `faqs` - Frequently asked questions
 - `site_content` - CMS content blocks
-- `users` / `sessions` - Replit Auth user and session storage
-- `admin_users` - Role-based admin access (admin, manager, staff)
+- `admin_users` - Admin user accounts with email/password (admin, manager, staff roles)
+- `admin_sessions` - Session storage for admin authentication
 
 ### Authentication & Authorization
-- Replit Auth via OpenID Connect protocol
+- Custom email/password authentication with bcrypt (12 rounds)
 - Session storage in PostgreSQL using `connect-pg-simple`
 - User sessions expire after 7 days
 
 **Role-Based Access Control:**
-- `admin` - Full access including Team Access, Email Templates
-- `manager` - Leads, Content, Analytics, FAQs (no user management)
+- `admin` - Full access including Team Access management
+- `manager` - Leads, Content, Analytics (no user management)
 - `staff` - Leads only (view and update)
 
 **Admin Authentication Flow:**
-1. User visits `/admin` → redirects to `/admin/login` (custom login page)
-2. User clicks "Sign in with Replit" → Replit OAuth flow
-3. After OAuth, user role is checked in `admin_users` table
-4. If no admin role → "Access Denied" page with user ID displayed
-5. If has admin role → redirect to `/admin` dashboard
+1. User visits `/admin` → redirects to `/admin/login`
+2. If no admin users exist → Setup form to create first admin account
+3. User enters email/password → credentials validated with bcrypt
+4. Session created and user redirected to `/admin` dashboard
+5. Role determines which features are accessible
 
-**Master Admin Setup:**
-- Set `MASTER_ADMIN_REPLIT_ID` environment variable to your Replit user ID
-- On server startup, this ID is automatically added to `admin_users` with role "admin"
-- To find your Replit ID: Sign in to admin, view the "Access Denied" page, copy the ID shown
+**First-Time Setup:**
+- When no admin users exist, the login page shows "Create Admin Account" form
+- First user created is automatically assigned "admin" role
+- Additional users can be added via Team Access page (admin only)
 
 ### Route Structure
 **Public Routes:**
@@ -104,8 +104,8 @@ Preferred communication style: Simple, everyday language.
 - `connect-pg-simple` for session persistence
 
 ### Authentication
-- Replit Auth (OpenID Connect)
-- Requires `ISSUER_URL`, `REPL_ID`, and `SESSION_SECRET` environment variables
+- Custom email/password authentication with bcrypt
+- Requires `SESSION_SECRET` environment variable for secure sessions
 
 ### UI Components
 - Radix UI primitives (dialog, dropdown, accordion, etc.)
