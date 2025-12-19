@@ -1,0 +1,154 @@
+You are Replit AI Agent redesigning the existing website for “The LiteBox.”
+
+The current site feels busy, promotional, and generic. Redesign it to feel minimal, cinematic, calm, and intentional. The site should feel like a hidden gem—something discovered quietly, not marketed loudly.
+
+This is a creative media company with hospitality sensibility. The design must reflect restraint, confidence, and atmosphere rather than persuasion.
+
+HIGH-LEVEL DESIGN PRINCIPLES
+- Less content, fewer pages, more space
+- Clarity over completeness
+- Mood over messaging
+- Experience over explanation
+- Confidence through restraint
+
+The site should feel:
+- calm
+- considered
+- cinematic
+- editorial
+- quietly premium
+- navigable in seconds
+
+AVOID COMPLETELY
+- Testimonials
+- Buzzwords (“extraordinary,” “world-class,” “storytelling,” “innovative experiences”)
+- Sales language
+- Marketing hype
+- Loud claims about greatness
+- Dense pages
+- Too many CTAs
+- Complex menus
+- Bold, aggressive fonts
+- SaaS-style components
+
+NAVIGATION (VERY IMPORTANT)
+Keep navigation extremely simple. Maximum 4–5 items.
+
+Recommended navigation:
+- The Space
+- What We Do
+- Work
+- Visit
+
+No dropdowns unless absolutely necessary.
+
+The site should be usable intuitively without reading much text.
+
+INFORMATION ARCHITECTURE (SIMPLIFIED)
+
+1) Home
+- Full-bleed cinematic image or video
+- One quiet line of text (optional)
+- No immediate CTA
+- Slow scroll that introduces the space visually
+- Let imagery lead, text follows quietly
+
+2) The Space
+- Focus on environment and design
+- Introduce Studio A and Studio B as spaces, not offerings
+- Minimal text
+- Large images
+- Occasional captions
+
+3) What We Do
+- Describe capabilities plainly and concisely:
+  - Corporate broadcast & hybrid events
+  - Brand content production
+  - Kitchen + bar activations
+- No lists of services
+- No pricing language
+- No selling
+- Simple, direct language
+
+4) Work
+- Visual-first
+- Editorial layout
+- No over-explaining
+- Short captions only
+
+5) Visit
+- Location
+- Walkthrough scheduling
+- Simple contact form
+- Calm, inviting language
+
+COPY DIRECTION
+- Short sentences
+- Neutral tone
+- No hype
+- No adjectives like “amazing,” “extraordinary,” or “best”
+- Let facts and visuals speak
+
+Examples of acceptable copy tone:
+- “A place to produce, host, and broadcast.”
+- “Two distinct studios. Designed with intention.”
+- “Kitchen and bar integrated into production.”
+- “Corporate events. Brand content. Live broadcast.”
+
+TYPOGRAPHY
+- Refined editorial typography
+- Light to regular weights
+- No bold headlines
+- Elegant spacing
+- Think film credits or gallery wall text
+
+COLOR & PALETTE
+- Warm dark neutrals
+- Minimal contrast
+- Soft whites
+- No bright accent colors
+- Avoid trendy gradients
+
+IMAGERY & MEDIA
+- Use generated cinematic imagery where needed
+- Prioritize:
+  - atmosphere
+  - light
+  - texture
+  - motion
+- People should feel candid, not posed
+- Fewer images, larger scale
+
+MOTION & INTERACTION
+- Subtle transitions only
+- Slow fades
+- Gentle reveals
+- No flashy animations
+- No parallax overload
+
+CALLS TO ACTION
+- Very limited
+- Soft language:
+  - “Visit the space”
+  - “Schedule a walkthrough”
+- CTAs appear late in the experience
+- No buttons screaming for attention
+
+BACKEND & FUNCTIONALITY
+- Keep all existing backend systems:
+  - CRM
+  - Lead capture
+  - CMS
+  - Analytics
+- Public-facing experience should not expose complexity
+- Admin manages content quietly behind the scenes
+
+FINAL EXPERIENCE TEST
+If someone scrolls the site:
+- They should understand what this place is in under 30 seconds
+- They should feel curious, not sold to
+- They should want to see it in person
+- They should feel like they discovered something special
+
+The goal is not to explain everything.
+The goal is to make the space feel worth visiting.

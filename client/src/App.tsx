@@ -7,17 +7,13 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
 
-// Public pages
 import Home from "@/pages/home";
-import CorporateBroadcast from "@/pages/corporate-broadcast";
-import StudioA from "@/pages/studio-a";
-import StudioB from "@/pages/studio-b";
+import Space from "@/pages/space";
+import WhatWeDo from "@/pages/what-we-do";
 import Work from "@/pages/work";
-import About from "@/pages/about";
-import Contact from "@/pages/contact";
+import Visit from "@/pages/visit";
 import NotFound from "@/pages/not-found";
 
-// Admin pages
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminLeads from "@/pages/admin/leads";
 import AdminContent from "@/pages/admin/content";
@@ -37,8 +33,8 @@ function ProtectedRoute({ component: Component }: { component: () => JSX.Element
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading...</p>
+          <div className="w-6 h-6 border border-foreground/20 border-t-foreground/60 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-muted-foreground font-light">Loading</p>
         </div>
       </div>
     );
@@ -54,16 +50,12 @@ function ProtectedRoute({ component: Component }: { component: () => JSX.Element
 function Router() {
   return (
     <Switch>
-      {/* Public routes */}
       <Route path="/" component={Home} />
-      <Route path="/corporate-broadcast" component={CorporateBroadcast} />
-      <Route path="/studio-a" component={StudioA} />
-      <Route path="/studio-b" component={StudioB} />
+      <Route path="/space" component={Space} />
+      <Route path="/what-we-do" component={WhatWeDo} />
       <Route path="/work" component={Work} />
-      <Route path="/about" component={About} />
-      <Route path="/contact" component={Contact} />
+      <Route path="/visit" component={Visit} />
 
-      {/* Admin routes */}
       <Route path="/admin">
         {() => <ProtectedRoute component={AdminDashboard} />}
       </Route>
@@ -77,7 +69,6 @@ function Router() {
         {() => <ProtectedRoute component={AdminAnalytics} />}
       </Route>
 
-      {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
   );
