@@ -1,0 +1,184 @@
+You are Replit AI Agent. Build a production-ready, full-stack website and backend application for “The LiteBox” (Hartford, CT).
+
+This is NOT a general studio-rental website and NOT a traditional production house. The LiteBox is a hospitality-driven creative environment designed for high-value corporate and brand experiences. The site must clearly communicate focus, confidence, and capability while functioning as a powerful lead-generation and client-management system.
+
+CORE BUSINESS FOCUS (VERY IMPORTANT)
+The LiteBox focuses on THREE premium, high-margin service pillars only:
+
+1) Corporate Broadcast & Hybrid Events
+   - Executive town halls
+   - Panels, talks, and internal conferences
+   - Product launches and announcements
+   - Hybrid events (in-room + live broadcast)
+   - Multi-camera, professionally produced, broadcast-ready experiences
+
+2) Studio A — Hosted Brand Content & Production Days
+   - Controlled, design-forward environment for brands and agencies
+   - Interview days, campaign capture, executive video
+   - Bundled production + post-production (not hourly rentals)
+
+3) Studio B — Kitchen + Bar Studio for Culinary & Hospitality Activations
+   - Food & beverage brand content
+   - Tastings, chef collaborations, hospitality-forward events
+   - A fully operating kitchen and bar integrated with production capability
+
+DO NOT present other services as core offerings.
+DO NOT market hourly rentals.
+DO NOT mention education, training, or Track Ready anywhere.
+
+POSITIONING & LANGUAGE RULES
+- Avoid generic terms like “storytelling.”
+- Avoid theater language such as “production stage.”
+- Avoid transactional phrasing (“rent,” “hourly,” “packages first”).
+- Emphasize outcomes: create, host, broadcast, capture, deliver.
+- Emphasize design, hospitality, and operational ease.
+- The site should clearly feel non-traditional without explicitly saying “we are not traditional.”
+
+TONE
+- Confident, modern, warm, and precise
+- Hospitality-forward rather than sales-heavy
+- High-end but approachable
+- Designed for corporate decision-makers, agencies, and brand teams
+
+PRIMARY GOALS
+1) Generate qualified, high-intent corporate and brand leads.
+2) Reduce sales friction by guiding visitors into conversations, not transactions.
+3) Provide a strong backend for lead management, follow-ups, and content updates.
+4) Allow non-technical staff to manage site content easily.
+5) Support repeat clients and long-term relationships.
+
+PUBLIC SITE ARCHITECTURE
+
+A) Home
+- Hero with strong visual (studio, event, or hybrid setup)
+- Headline focused on enabling corporate broadcast, brand production, and hospitality-driven events
+- Primary CTAs:
+  - “Schedule a Walkthrough”
+  - “Plan a Project”
+- Short positioning paragraph explaining what LiteBox enables (not what it is not)
+- Three pillar sections (one per core focus)
+- Two-studio overview (Studio A / Studio B)
+- Use cases (corporate, brand, agency)
+- Testimonials / client logos (admin-managed)
+- Concierge-style lead form
+
+B) Corporate Broadcast & Events
+- Focus on outcomes, reliability, and experience
+- Types of events supported
+- How it works (3–4 steps)
+- Gallery / examples
+- CTA: “Talk Through an Event”
+
+C) Studio A — Brand Content & Production
+- Designed environment for efficient content capture
+- Best-for list (interviews, campaigns, exec video)
+- What’s included conceptually (not gear lists)
+- Gallery and layout examples
+- CTA: “Plan a Content Day”
+
+D) Studio B — Kitchen + Bar Studio
+- Culinary and hospitality-forward environment
+- Food & beverage brands, tastings, activations
+- Integrated kitchen, bar, and production workflow
+- Gallery
+- CTA: “Explore Studio B”
+
+E) Work / Case Studies
+- Filterable grid (Broadcast / Content / Culinary)
+- Individual case study pages
+- Admin-managed
+
+F) About
+- Short, modern, facility-focused
+- No education or training programs mentioned
+
+G) Contact
+- Concierge inquiry form
+- Optional calendar scheduling embed
+
+LEAD GENERATION (NON-TRANSACTIONAL)
+- Replace “Get a Quote” with:
+  - Schedule a Walkthrough
+  - Plan a Project
+  - Talk Through an Idea
+- Guided inquiry form fields:
+  - Name, company, email, phone
+  - Inquiry type (Broadcast / Studio A / Studio B / Not sure)
+  - Desired date(s)
+  - Estimated scale (audience size or shoot type)
+  - Priorities (look/feel, live broadcast, hospitality, speed, guidance)
+  - Message
+  - Source attribution
+- After submission: friendly confirmation + next-steps explanation
+
+BACKEND / ADMIN (CRITICAL)
+Build a secure admin dashboard with role-based access:
+
+Roles:
+- Admin (full control)
+- Manager (content + leads)
+- Staff (leads only)
+
+Modules:
+1) Lead CRM
+   - Lead list, search, filters
+   - Lead detail view with notes, tasks, stage
+   - Pipeline stages:
+     New → Contacted → Walkthrough Scheduled → Proposal Sent → Won → Lost
+   - Lead assignment
+   - Activity log
+
+2) Contact Management
+   - Company + contact records
+   - Tags (Corporate, Agency, Brand, Culinary, Repeat)
+   - Deduplication
+
+3) Email & Follow-Ups
+   - Editable email templates
+   - Auto-response on form submission
+   - Manual follow-ups from admin
+   - Internal notifications
+
+4) Content Management (CMS)
+   - Homepage sections
+   - Service pages
+   - Studio pages
+   - Case studies
+   - Testimonials
+   - FAQs
+   - Site settings
+   All editable without code knowledge.
+
+5) Analytics Dashboard
+   - Form submissions over time
+   - Inquiry type breakdown
+   - Source attribution (UTMs + referrer)
+   - Page performance
+   - CSV export
+
+TECH STACK
+- Full-stack modern framework (Next.js + TypeScript preferred)
+- Tailwind CSS for clean, warm UI
+- Database: Postgres (Neon or Supabase)
+- ORM: Prisma
+- Auth: NextAuth or Clerk
+- Email: Resend or SendGrid
+- Image hosting: Cloudinary or equivalent
+- SEO + OpenGraph metadata
+- Accessible and mobile-first
+
+DESIGN DIRECTION
+- Simple, modern, warm
+- Large typography, white space, subtle depth
+- Neutral palette with a single warm accent
+- Premium gallery layouts
+- Fast load times
+
+DELIVERABLE
+Produce a fully working Replit project with:
+- Public marketing site
+- Admin dashboard (CRM + CMS + analytics)
+- Database schema + migrations
+- Email integration
+- Seed content for studios and sample case studies
+- README with setup and usage instructions
