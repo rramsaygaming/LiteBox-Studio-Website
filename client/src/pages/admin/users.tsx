@@ -4,7 +4,9 @@ import { AdminLayout } from "@/components/layout/admin-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,6 +14,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,23 +36,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2, Trash2, Shield, Users } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { Loader2, Trash2, Shield, Users, Plus } from "lucide-react";
 
 type AdminRole = "admin" | "manager" | "staff";
 
 interface AdminUser {
   id: string;
-  userId: string;
+  email: string;
+  name: string;
   role: AdminRole;
   createdAt: string | null;
-  user?: {
-    id: string;
-    email: string | null;
-    firstName: string | null;
-    lastName: string | null;
-    profileImageUrl: string | null;
-  };
 }
 
 const roleLabels: Record<AdminRole, string> = {
@@ -60,9 +65,36 @@ export default function AdminUsers() {
   const { toast } = useToast();
   const { user: currentUser } = useAuth();
   const queryClientInstance = useQueryClient();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newRole, setNewRole] = useState<AdminRole>("staff");
 
   const { data: admins, isLoading } = useQuery<AdminUser[]>({
     queryKey: ["/api/admin/users"],
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: async (data: { email: string; password: string; name: string; role: AdminRole }) => {
+      return apiRequest("POST", "/api/admin/users", data);
+    },
+    onSuccess: () => {
+      queryClientInstance.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "User created successfully" });
+      setIsDialogOpen(false);
+      setNewEmail("");
+      setNewPassword("");
+      setNewName("");
+      setNewRole("staff");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to create user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   const updateRoleMutation = useMutation({
@@ -88,7 +120,7 @@ export default function AdminUsers() {
     },
     onSuccess: () => {
       queryClientInstance.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: "User removed from admin access" });
+      toast({ title: "User removed" });
     },
     onError: (error: any) => {
       toast({
@@ -99,6 +131,16 @@ export default function AdminUsers() {
     },
   });
 
+  const handleCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    createUserMutation.mutate({
+      email: newEmail,
+      password: newPassword,
+      name: newName,
+      role: newRole,
+    });
+  };
+
   const handleRoleChange = (userId: string, role: AdminRole) => {
     updateRoleMutation.mutate({ userId, role });
   };
@@ -107,21 +149,12 @@ export default function AdminUsers() {
     deleteUserMutation.mutate(userId);
   };
 
-  const getInitials = (admin: AdminUser) => {
-    if (admin.user?.firstName && admin.user?.lastName) {
-      return `${admin.user.firstName[0]}${admin.user.lastName[0]}`.toUpperCase();
+  const getInitials = (name: string) => {
+    const parts = name.split(" ");
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
     }
-    if (admin.user?.email) {
-      return admin.user.email[0].toUpperCase();
-    }
-    return "?";
-  };
-
-  const getDisplayName = (admin: AdminUser) => {
-    if (admin.user?.firstName && admin.user?.lastName) {
-      return `${admin.user.firstName} ${admin.user.lastName}`;
-    }
-    return admin.user?.email ?? admin.userId;
+    return name[0]?.toUpperCase() || "?";
   };
 
   return (
@@ -136,6 +169,87 @@ export default function AdminUsers() {
               Manage who has access to the admin dashboard
             </p>
           </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-add-user">
+                <Plus className="w-4 h-4 mr-2" />
+                Add User
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <form onSubmit={handleCreateUser}>
+                <DialogHeader>
+                  <DialogTitle>Add Team Member</DialogTitle>
+                  <DialogDescription>
+                    Create a new admin account for a team member.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="new-name">Full Name</Label>
+                    <Input
+                      id="new-name"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="John Smith"
+                      required
+                      data-testid="input-new-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-email">Email</Label>
+                    <Input
+                      id="new-email"
+                      type="email"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      placeholder="john@example.com"
+                      required
+                      data-testid="input-new-email"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-password">Password</Label>
+                    <Input
+                      id="new-password"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      minLength={8}
+                      required
+                      data-testid="input-new-password"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-role">Role</Label>
+                    <Select value={newRole} onValueChange={(v) => setNewRole(v as AdminRole)}>
+                      <SelectTrigger data-testid="select-new-role">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="staff">Staff</SelectItem>
+                        <SelectItem value="manager">Manager</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button
+                    type="submit"
+                    disabled={createUserMutation.isPending}
+                    data-testid="button-create-user"
+                  >
+                    {createUserMutation.isPending && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
+                    Create User
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
@@ -161,8 +275,7 @@ export default function AdminUsers() {
               Admin Users
             </CardTitle>
             <CardDescription>
-              Users with access to the admin dashboard. To add a new user, they must first sign in
-              with their Replit account, then you can add their Replit ID here.
+              Users with access to the admin dashboard.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -175,70 +288,60 @@ export default function AdminUsers() {
                 {admins.map((admin) => (
                   <div
                     key={admin.id}
-                    className="flex items-center justify-between gap-4 p-4 rounded-md border"
-                    data-testid={`admin-user-${admin.userId}`}
+                    className="flex items-center justify-between gap-4 p-4 rounded-lg border"
+                    data-testid={`row-admin-${admin.id}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage src={admin.user?.profileImageUrl ?? undefined} />
-                        <AvatarFallback>{getInitials(admin)}</AvatarFallback>
+                    <div className="flex items-center gap-4">
+                      <Avatar>
+                        <AvatarFallback>{getInitials(admin.name)}</AvatarFallback>
                       </Avatar>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium">{getDisplayName(admin)}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {admin.user?.email ?? `ID: ${admin.userId}`}
-                        </p>
+                      <div>
+                        <p className="font-medium">{admin.name}</p>
+                        <p className="text-sm text-muted-foreground">{admin.email}</p>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                      {admin.userId === currentUser?.id ? (
+                    <div className="flex items-center gap-4">
+                      {currentUser?.id === admin.id ? (
                         <Badge variant="secondary">You</Badge>
                       ) : (
                         <>
                           <Select
                             value={admin.role}
-                            onValueChange={(value) =>
-                              handleRoleChange(admin.userId, value as AdminRole)
-                            }
+                            onValueChange={(role) => handleRoleChange(admin.id, role as AdminRole)}
                             disabled={updateRoleMutation.isPending}
                           >
-                            <SelectTrigger
-                              className="w-32"
-                              data-testid={`select-role-${admin.userId}`}
-                            >
+                            <SelectTrigger className="w-32" data-testid={`select-role-${admin.id}`}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="admin">Admin</SelectItem>
-                              <SelectItem value="manager">Manager</SelectItem>
                               <SelectItem value="staff">Staff</SelectItem>
+                              <SelectItem value="manager">Manager</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
                             </SelectContent>
                           </Select>
-
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                data-testid={`button-remove-${admin.userId}`}
+                                data-testid={`button-delete-${admin.id}`}
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-4 h-4 text-destructive" />
                               </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>Remove admin access?</AlertDialogTitle>
+                                <AlertDialogTitle>Remove User</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  This will remove {getDisplayName(admin)}'s access to the admin
-                                  dashboard. They can be added back later.
+                                  Are you sure you want to remove {admin.name} from the admin team?
+                                  They will no longer be able to access the admin dashboard.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                 <AlertDialogAction
-                                  onClick={() => handleRemoveUser(admin.userId)}
-                                  data-testid="button-confirm-remove"
+                                  onClick={() => handleRemoveUser(admin.id)}
+                                  data-testid={`button-confirm-delete-${admin.id}`}
                                 >
                                   Remove
                                 </AlertDialogAction>
@@ -254,31 +357,9 @@ export default function AdminUsers() {
             ) : (
               <div className="text-center py-12 text-muted-foreground">
                 <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>No admin users configured</p>
-                <p className="text-sm mt-2">
-                  Set MASTER_ADMIN_REPLIT_ID environment variable to bootstrap the first admin
-                </p>
+                <p className="text-sm">No admin users found</p>
               </div>
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">Adding New Admin Users</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              To add a new team member as an admin:
-            </p>
-            <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-              <li>Have them visit this site and sign in with their Replit account</li>
-              <li>Get their Replit user ID (they'll see it on the "Access Denied" page)</li>
-              <li>Use the API or database to add them to the admin_users table</li>
-            </ol>
-            <p className="text-xs text-muted-foreground mt-4">
-              Future feature: Add a form here to invite new admin users by email.
-            </p>
           </CardContent>
         </Card>
       </div>

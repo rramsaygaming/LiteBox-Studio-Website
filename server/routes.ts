@@ -1,7 +1,16 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { isAuthenticated, requireRole } from "./replit_integrations/auth";
+import {
+  isAuthenticated,
+  requireRole,
+  getAllAdminUsers,
+  createAdminUser,
+  updateAdminUserRole,
+  deleteAdminUser,
+  getAdminCount,
+  AuthenticatedRequest,
+} from "./auth";
 import {
   insertLeadSchema,
   insertContactSchema,
@@ -525,6 +534,97 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching analytics:", error);
       res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  // ----- ADMIN USER MANAGEMENT ----- (admin only)
+  app.get("/api/admin/users", isAuthenticated, requireRole("admin"), async (req, res) => {
+    try {
+      const users = await getAllAdminUsers();
+      res.json(users.map(u => ({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        createdAt: u.createdAt,
+      })));
+    } catch (error) {
+      console.error("Error fetching admin users:", error);
+      res.status(500).json({ message: "Failed to fetch admin users" });
+    }
+  });
+
+  app.post("/api/admin/users", isAuthenticated, requireRole("admin"), async (req: AuthenticatedRequest, res) => {
+    try {
+      const { email, password, name, role } = req.body;
+
+      if (!email || !password || !name) {
+        return res.status(400).json({ message: "Email, password, and name are required" });
+      }
+
+      if (password.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters" });
+      }
+
+      const user = await createAdminUser(email, password, name, role || "staff");
+      res.status(201).json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        createdAt: user.createdAt,
+      });
+    } catch (error: any) {
+      if (error.code === "23505") {
+        return res.status(400).json({ message: "Email already in use" });
+      }
+      console.error("Error creating admin user:", error);
+      res.status(500).json({ message: "Failed to create admin user" });
+    }
+  });
+
+  app.patch("/api/admin/users/:id", isAuthenticated, requireRole("admin"), async (req: AuthenticatedRequest, res) => {
+    try {
+      const { role } = req.body;
+      if (!role || !["admin", "manager", "staff"].includes(role)) {
+        return res.status(400).json({ message: "Valid role is required" });
+      }
+
+      if (req.adminUser?.id === req.params.id && role !== "admin") {
+        const adminCount = await getAdminCount();
+        if (adminCount <= 1) {
+          return res.status(400).json({ message: "Cannot demote the last admin" });
+        }
+      }
+
+      const user = await updateAdminUserRole(req.params.id, role);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        createdAt: user.createdAt,
+      });
+    } catch (error) {
+      console.error("Error updating admin user:", error);
+      res.status(500).json({ message: "Failed to update admin user" });
+    }
+  });
+
+  app.delete("/api/admin/users/:id", isAuthenticated, requireRole("admin"), async (req: AuthenticatedRequest, res) => {
+    try {
+      if (req.adminUser?.id === req.params.id) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+
+      await deleteAdminUser(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting admin user:", error);
+      res.status(500).json({ message: "Failed to delete admin user" });
     }
   });
 

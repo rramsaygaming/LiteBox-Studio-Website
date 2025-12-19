@@ -6,20 +6,27 @@ import { z } from "zod";
 // Re-export auth models
 export * from "./models/auth";
 
-// Admin users with roles (extends base users)
+// Admin users with roles and credentials
 export const adminUsers = pgTable("admin_users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
   role: varchar("role", { enum: ["admin", "manager", "staff"] }).notNull().default("staff"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const adminUsersRelations = relations(adminUsers, ({ one }) => ({
-  user: one(adminUsers, {
-    fields: [adminUsers.userId],
-    references: [adminUsers.id],
-  }),
-}));
+export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({
+  id: true,
+  createdAt: true,
+  passwordHash: true,
+}).extend({
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type AdminRole = "admin" | "manager" | "staff";
 
 // Leads - Core CRM functionality
 export const leads = pgTable("leads", {
