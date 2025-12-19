@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -98,16 +98,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <SidebarFooter className="p-4 border-t">
             <div className="flex items-center gap-3">
               <Avatar className="h-8 w-8">
-                <AvatarImage src={user?.profileImageUrl || undefined} />
                 <AvatarFallback>
-                  {user?.firstName?.[0] || user?.email?.[0] || "U"}
+                  {user?.name?.[0]?.toUpperCase() || "U"}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">
-                  {user?.firstName
-                    ? `${user.firstName} ${user.lastName || ""}`
-                    : user?.email}
+                  {user?.name || "Admin"}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {user?.email}
