@@ -67,7 +67,7 @@ export default function Work() {
               Work
             </h1>
             <p className="text-lg text-muted-foreground font-light leading-relaxed max-w-2xl">
-              Selected projects from corporate broadcast, brand content, and culinary activations.
+              Selected projects from events, content production, and culinary activations.
             </p>
           </div>
         </div>
