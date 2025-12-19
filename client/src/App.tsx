@@ -17,20 +17,22 @@ import ContentProduction from "@/pages/services/content-production";
 import Culinary from "@/pages/services/culinary";
 import NotFound from "@/pages/not-found";
 
+import AdminLogin from "@/pages/admin/login";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminLeads from "@/pages/admin/leads";
 import AdminContent from "@/pages/admin/content";
 import AdminAnalytics from "@/pages/admin/analytics";
+import AdminUsers from "@/pages/admin/users";
 
-function ProtectedRoute({ component: Component }: { component: () => JSX.Element }) {
-  const { isAuthenticated, isLoading } = useAuth();
+function AdminProtectedRoute({ component: Component }: { component: () => JSX.Element }) {
+  const { isAuthenticated, isLoading, adminRole } = useAuth();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      window.location.href = "/api/login";
+    if (!isLoading && (!isAuthenticated || !adminRole)) {
+      setLocation("/admin/login");
     }
-  }, [isAuthenticated, isLoading, setLocation]);
+  }, [isAuthenticated, isLoading, adminRole, setLocation]);
 
   if (isLoading) {
     return (
@@ -43,7 +45,7 @@ function ProtectedRoute({ component: Component }: { component: () => JSX.Element
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !adminRole) {
     return null;
   }
 
@@ -62,17 +64,21 @@ function Router() {
       <Route path="/work" component={Work} />
       <Route path="/visit" component={Visit} />
 
+      <Route path="/admin/login" component={AdminLogin} />
       <Route path="/admin">
-        {() => <ProtectedRoute component={AdminDashboard} />}
+        {() => <AdminProtectedRoute component={AdminDashboard} />}
       </Route>
       <Route path="/admin/leads">
-        {() => <ProtectedRoute component={AdminLeads} />}
+        {() => <AdminProtectedRoute component={AdminLeads} />}
       </Route>
       <Route path="/admin/content">
-        {() => <ProtectedRoute component={AdminContent} />}
+        {() => <AdminProtectedRoute component={AdminContent} />}
       </Route>
       <Route path="/admin/analytics">
-        {() => <ProtectedRoute component={AdminAnalytics} />}
+        {() => <AdminProtectedRoute component={AdminAnalytics} />}
+      </Route>
+      <Route path="/admin/users">
+        {() => <AdminProtectedRoute component={AdminUsers} />}
       </Route>
 
       <Route component={NotFound} />

@@ -4,10 +4,8 @@ import {
   Users,
   BookOpen,
   BarChart3,
-  Mail,
-  Settings,
+  Shield,
   LogOut,
-  Menu,
   ChevronLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,11 +27,21 @@ import {
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/use-auth";
 
-const navigation = [
-  { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { name: "Leads", href: "/admin/leads", icon: Users },
-  { name: "Content", href: "/admin/content", icon: BookOpen },
-  { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+type AdminRole = "admin" | "manager" | "staff";
+
+interface NavItem {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  minRole: AdminRole[];
+}
+
+const navigation: NavItem[] = [
+  { name: "Dashboard", href: "/admin", icon: LayoutDashboard, minRole: ["admin", "manager", "staff"] },
+  { name: "Leads", href: "/admin/leads", icon: Users, minRole: ["admin", "manager", "staff"] },
+  { name: "Content", href: "/admin/content", icon: BookOpen, minRole: ["admin", "manager"] },
+  { name: "Analytics", href: "/admin/analytics", icon: BarChart3, minRole: ["admin", "manager"] },
+  { name: "Team Access", href: "/admin/users", icon: Shield, minRole: ["admin"] },
 ];
 
 interface AdminLayoutProps {
@@ -42,7 +50,11 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [location] = useLocation();
-  const { user, logout, isLoading } = useAuth();
+  const { user, logout, isLoading, adminRole } = useAuth();
+
+  const visibleNavigation = navigation.filter(
+    (item) => adminRole && item.minRole.includes(adminRole as AdminRole)
+  );
 
   const style = {
     "--sidebar-width": "16rem",
@@ -66,7 +78,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               <SidebarGroupLabel>Navigation</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {navigation.map((item) => (
+                  {visibleNavigation.map((item) => (
                     <SidebarMenuItem key={item.name}>
                       <SidebarMenuButton
                         asChild

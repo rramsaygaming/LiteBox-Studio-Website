@@ -1,13 +1,20 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@shared/models/auth";
 
-async function fetchUser(): Promise<User | null> {
-  const response = await fetch("/api/auth/user", {
+type AdminRole = "admin" | "manager" | "staff" | null;
+
+interface AuthSession {
+  user: User | null;
+  adminRole: AdminRole;
+}
+
+async function fetchSession(): Promise<AuthSession> {
+  const response = await fetch("/api/auth/session", {
     credentials: "include",
   });
 
   if (response.status === 401) {
-    return null;
+    return { user: null, adminRole: null };
   }
 
   if (!response.ok) {
@@ -23,9 +30,9 @@ async function logout(): Promise<void> {
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const { data: user, isLoading } = useQuery<User | null>({
-    queryKey: ["/api/auth/user"],
-    queryFn: fetchUser,
+  const { data, isLoading } = useQuery<AuthSession>({
+    queryKey: ["/api/auth/session"],
+    queryFn: fetchSession,
     retry: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
@@ -33,14 +40,18 @@ export function useAuth() {
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
+      queryClient.setQueryData(["/api/auth/session"], { user: null, adminRole: null });
     },
   });
 
   return {
-    user,
+    user: data?.user ?? null,
+    adminRole: data?.adminRole ?? null,
     isLoading,
-    isAuthenticated: !!user,
+    isAuthenticated: !!data?.user,
+    isAdmin: data?.adminRole === "admin",
+    isManager: data?.adminRole === "admin" || data?.adminRole === "manager",
+    isStaff: !!data?.adminRole,
     logout: logoutMutation.mutate,
     isLoggingOut: logoutMutation.isPending,
   };

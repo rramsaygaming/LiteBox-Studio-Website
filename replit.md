@@ -58,24 +58,43 @@ Preferred communication style: Simple, everyday language.
 ### Authentication & Authorization
 - Replit Auth via OpenID Connect protocol
 - Session storage in PostgreSQL using `connect-pg-simple`
-- Protected admin routes require authentication via `isAuthenticated` middleware
 - User sessions expire after 7 days
+
+**Role-Based Access Control:**
+- `admin` - Full access including Team Access, Email Templates
+- `manager` - Leads, Content, Analytics, FAQs (no user management)
+- `staff` - Leads only (view and update)
+
+**Admin Authentication Flow:**
+1. User visits `/admin` → redirects to `/admin/login` (custom login page)
+2. User clicks "Sign in with Replit" → Replit OAuth flow
+3. After OAuth, user role is checked in `admin_users` table
+4. If no admin role → "Access Denied" page with user ID displayed
+5. If has admin role → redirect to `/admin` dashboard
+
+**Master Admin Setup:**
+- Set `MASTER_ADMIN_REPLIT_ID` environment variable to your Replit user ID
+- On server startup, this ID is automatically added to `admin_users` with role "admin"
+- To find your Replit ID: Sign in to admin, view the "Access Denied" page, copy the ID shown
 
 ### Route Structure
 **Public Routes:**
 - `/` - Home page with service pillars
-- `/corporate-broadcast` - Corporate events service page
-- `/studio-a` - Brand content studio page
-- `/studio-b` - Kitchen and bar studio page
+- `/space` - Studio showcase page
+- `/what-we-do` - Service overview with links to detail pages
+- `/events` - Event hosting services
+- `/content-production` - Content production services
+- `/culinary` - Culinary activation services
 - `/work` - Case studies portfolio
-- `/about` - Company information
-- `/contact` - Lead capture form
+- `/visit` - Contact/lead capture form
 
-**Admin Routes (Protected):**
-- `/admin` - Dashboard overview
-- `/admin/leads` - Lead management CRM
-- `/admin/content` - Content management
-- `/admin/analytics` - Analytics dashboard
+**Admin Routes (Protected by role):**
+- `/admin/login` - Custom admin login page
+- `/admin` - Dashboard overview (all roles)
+- `/admin/leads` - Lead management CRM (all roles)
+- `/admin/content` - Content management (manager+)
+- `/admin/analytics` - Analytics dashboard (manager+)
+- `/admin/users` - Team Access management (admin only)
 
 ## External Dependencies
 

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { isAuthenticated } from "./replit_integrations/auth";
+import { isAuthenticated, requireRole } from "./replit_integrations/auth";
 import {
   insertLeadSchema,
   insertContactSchema,
@@ -87,8 +87,8 @@ export async function registerRoutes(
   // PROTECTED ADMIN ROUTES
   // ============================================
 
-  // ----- LEADS -----
-  app.get("/api/leads", isAuthenticated, async (req, res) => {
+  // ----- LEADS ----- (accessible by all admin roles)
+  app.get("/api/leads", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
     try {
       const leads = await storage.getLeads();
       res.json(leads);
@@ -98,7 +98,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/leads/:id", isAuthenticated, async (req, res) => {
+  app.get("/api/leads/:id", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
     try {
       const lead = await storage.getLead(req.params.id);
       if (!lead) {
@@ -111,7 +111,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/leads/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/leads/:id", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
     try {
       // Whitelist allowed fields to prevent overwriting protected columns
       const allowedFields = [
@@ -137,7 +137,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/leads/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/leads/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteLead(req.params.id);
       res.status(204).send();
@@ -147,8 +147,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- CONTACTS -----
-  app.get("/api/contacts", isAuthenticated, async (req, res) => {
+  // ----- CONTACTS ----- (manager+ only)
+  app.get("/api/contacts", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const contacts = await storage.getContacts();
       res.json(contacts);
@@ -158,7 +158,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/contacts", isAuthenticated, async (req, res) => {
+  app.post("/api/contacts", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const data = insertContactSchema.parse(req.body);
       const contact = await storage.createContact(data);
@@ -173,7 +173,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/contacts/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/contacts/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       // Whitelist allowed fields
       const allowedFields = [
@@ -203,7 +203,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/contacts/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/contacts/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteContact(req.params.id);
       res.status(204).send();
@@ -213,8 +213,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- CASE STUDIES -----
-  app.get("/api/case-studies", isAuthenticated, async (req, res) => {
+  // ----- CASE STUDIES ----- (manager+ only)
+  app.get("/api/case-studies", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const studies = await storage.getCaseStudies();
       res.json(studies);
@@ -224,7 +224,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/case-studies", isAuthenticated, async (req, res) => {
+  app.post("/api/case-studies", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const data = insertCaseStudySchema.parse(req.body);
       const study = await storage.createCaseStudy(data);
@@ -239,7 +239,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/case-studies/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/case-studies/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       // Whitelist allowed fields
       const allowedFields = [
@@ -273,7 +273,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/case-studies/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/case-studies/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteCaseStudy(req.params.id);
       res.status(204).send();
@@ -283,8 +283,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- TESTIMONIALS -----
-  app.get("/api/testimonials", isAuthenticated, async (req, res) => {
+  // ----- TESTIMONIALS ----- (manager+ only)
+  app.get("/api/testimonials", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const testimonials = await storage.getTestimonials();
       res.json(testimonials);
@@ -294,7 +294,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/testimonials", isAuthenticated, async (req, res) => {
+  app.post("/api/testimonials", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const data = insertTestimonialSchema.parse(req.body);
       const testimonial = await storage.createTestimonial(data);
@@ -309,7 +309,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/testimonials/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/testimonials/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       // Whitelist allowed fields
       const allowedFields = [
@@ -339,7 +339,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/testimonials/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/testimonials/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteTestimonial(req.params.id);
       res.status(204).send();
@@ -349,8 +349,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- SITE CONTENT -----
-  app.get("/api/site-content", isAuthenticated, async (req, res) => {
+  // ----- SITE CONTENT ----- (manager+ only)
+  app.get("/api/site-content", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const content = await storage.getAllSiteContent();
       res.json(content);
@@ -373,7 +373,7 @@ export async function registerRoutes(
     }
   });
 
-  app.put("/api/site-content", isAuthenticated, async (req, res) => {
+  app.put("/api/site-content", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const data = insertSiteContentSchema.parse(req.body);
       const content = await storage.upsertSiteContent(data);
@@ -388,8 +388,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- EMAIL TEMPLATES -----
-  app.get("/api/email-templates", isAuthenticated, async (req, res) => {
+  // ----- EMAIL TEMPLATES ----- (admin only)
+  app.get("/api/email-templates", isAuthenticated, requireRole("admin"), async (req, res) => {
     try {
       const templates = await storage.getEmailTemplates();
       res.json(templates);
@@ -399,7 +399,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/email-templates", isAuthenticated, async (req, res) => {
+  app.post("/api/email-templates", isAuthenticated, requireRole("admin"), async (req, res) => {
     try {
       const data = insertEmailTemplateSchema.parse(req.body);
       const template = await storage.createEmailTemplate(data);
@@ -414,7 +414,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/email-templates/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/email-templates/:id", isAuthenticated, requireRole("admin"), async (req, res) => {
     try {
       // Whitelist allowed fields
       const allowedFields = [
@@ -442,7 +442,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/email-templates/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/email-templates/:id", isAuthenticated, requireRole("admin"), async (req, res) => {
     try {
       await storage.deleteEmailTemplate(req.params.id);
       res.status(204).send();
@@ -452,8 +452,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- FAQs -----
-  app.get("/api/faqs", isAuthenticated, async (req, res) => {
+  // ----- FAQs ----- (manager+ only)
+  app.get("/api/faqs", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const faqs = await storage.getFaqs();
       res.json(faqs);
@@ -463,7 +463,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/faqs", isAuthenticated, async (req, res) => {
+  app.post("/api/faqs", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const data = insertFaqSchema.parse(req.body);
       const faq = await storage.createFaq(data);
@@ -478,7 +478,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/faqs/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/faqs/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       // Whitelist allowed fields
       const allowedFields = [
@@ -506,7 +506,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/faqs/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/faqs/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteFaq(req.params.id);
       res.status(204).send();
@@ -516,8 +516,8 @@ export async function registerRoutes(
     }
   });
 
-  // ----- ANALYTICS -----
-  app.get("/api/analytics/events", isAuthenticated, async (req, res) => {
+  // ----- ANALYTICS ----- (manager+ only)
+  app.get("/api/analytics/events", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const days = req.query.days ? parseInt(req.query.days as string) : 30;
       const events = await storage.getAnalyticsEvents(days);
