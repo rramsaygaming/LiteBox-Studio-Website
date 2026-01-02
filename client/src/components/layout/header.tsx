@@ -4,17 +4,26 @@ import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+import { useQuery } from "@tanstack/react-query";
+import type { Page } from "@shared/schema";
 
-const navigation = [
-  { name: "The Space", href: "/space" },
-  { name: "What We Do", href: "/what-we-do" },
-  { name: "Work", href: "/work" },
-  { name: "Visit", href: "/visit" },
-];
+interface NavigationData {
+  header: Page[];
+  footer: Page[];
+}
 
 export function Header() {
   const [location] = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  
+  const { data: navData } = useQuery<NavigationData>({
+    queryKey: ["/api/public/navigation"],
+  });
+  
+  const navigation = navData?.header?.map(page => ({
+    name: page.title,
+    href: `/${page.slug}`,
+  })) || [];
 
   useEffect(() => {
     const handleScroll = () => {

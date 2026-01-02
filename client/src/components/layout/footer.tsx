@@ -1,6 +1,22 @@
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { Page } from "@shared/schema";
+
+interface NavigationData {
+  header: Page[];
+  footer: Page[];
+}
 
 export function Footer() {
+  const { data: navData } = useQuery<NavigationData>({
+    queryKey: ["/api/public/navigation"],
+  });
+  
+  const footerLinks = navData?.footer?.map(page => ({
+    name: page.title,
+    href: `/${page.slug}`,
+  })) || [];
+
   return (
     <footer className="py-16 px-6 lg:px-8 border-t border-border/30">
       <div className="max-w-6xl mx-auto">
@@ -17,26 +33,13 @@ export function Footer() {
           </div>
 
           <div className="flex flex-wrap gap-12 text-sm">
-            <Link href="/space">
-              <span className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-light">
-                The Space
-              </span>
-            </Link>
-            <Link href="/what-we-do">
-              <span className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-light">
-                What We Do
-              </span>
-            </Link>
-            <Link href="/work">
-              <span className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-light">
-                Work
-              </span>
-            </Link>
-            <Link href="/visit">
-              <span className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-light">
-                Visit
-              </span>
-            </Link>
+            {footerLinks.map((link) => (
+              <Link key={link.href} href={link.href}>
+                <span className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-light">
+                  {link.name}
+                </span>
+              </Link>
+            ))}
           </div>
         </div>
 
