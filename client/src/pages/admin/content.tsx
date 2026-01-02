@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Eye, EyeOff, Star } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, EyeOff, Star, Upload, Image, FileText, ExternalLink, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,7 +35,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { CaseStudy, Testimonial, Faq } from "@shared/schema";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { CaseStudy, Testimonial, Faq, Page, Media } from "@shared/schema";
 
 const categoryLabels: Record<string, string> = {
   broadcast: "Broadcast",
@@ -45,7 +46,17 @@ const categoryLabels: Record<string, string> = {
 
 export default function AdminContent() {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("case-studies");
+  const [activeTab, setActiveTab] = useState("pages");
+
+  // Pages (CMS)
+  const { data: pages, isLoading: loadingPages } = useQuery<Page[]>({
+    queryKey: ["/api/pages"],
+  });
+
+  // Media Library
+  const { data: mediaItems, isLoading: loadingMedia } = useQuery<Media[]>({
+    queryKey: ["/api/media"],
+  });
 
   // Case Studies
   const { data: caseStudies, isLoading: loadingCaseStudies } = useQuery<CaseStudy[]>({
@@ -78,6 +89,18 @@ export default function AdminContent() {
   const [faqDialog, setFaqDialog] = useState<{
     open: boolean;
     data: Partial<Faq> | null;
+  }>({ open: false, data: null });
+
+  // Page Dialog State
+  const [pageDialog, setPageDialog] = useState<{
+    open: boolean;
+    data: Partial<Page> | null;
+  }>({ open: false, data: null });
+
+  // Media Dialog State (for viewing/editing media)
+  const [mediaDialog, setMediaDialog] = useState<{
+    open: boolean;
+    data: Partial<Media> | null;
   }>({ open: false, data: null });
 
   // Mutations
@@ -145,6 +168,73 @@ export default function AdminContent() {
     },
   });
 
+  // Page mutation
+  const pageMutation = useMutation({
+    mutationFn: async (data: Partial<Page>) => {
+      if (data.id) {
+        return apiRequest("PATCH", `/api/pages/${data.id}`, data);
+      }
+      return apiRequest("POST", "/api/pages", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pages"] });
+      setPageDialog({ open: false, data: null });
+      toast({ title: "Page saved" });
+    },
+    onError: () => {
+      toast({ title: "Failed to save page", variant: "destructive" });
+    },
+  });
+
+  // Media mutation
+  const mediaMutation = useMutation({
+    mutationFn: async (data: Partial<Media>) => {
+      return apiRequest("POST", "/api/media", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/media"] });
+      toast({ title: "Media uploaded" });
+    },
+    onError: () => {
+      toast({ title: "Failed to save media", variant: "destructive" });
+    },
+  });
+
+  // Helper to get presigned URL for upload
+  const getUploadParams = async (file: any) => {
+    const response = await apiRequest("POST", "/api/object-storage/upload-url", {
+      fileName: file.name,
+      contentType: file.type || "application/octet-stream",
+    });
+    const data = await response.json();
+    return {
+      method: "PUT" as const,
+      url: data.url as string,
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+    };
+  };
+
+  // Handle upload complete - save to media library
+  const handleUploadComplete = async (result: any) => {
+    const successFiles = result.successful || [];
+    for (const file of successFiles) {
+      await mediaMutation.mutateAsync({
+        filename: file.name,
+        originalName: file.name,
+        mimeType: file.type,
+        size: file.size,
+        objectPath: `public/${file.name}`,
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: ["/api/media"] });
+  };
+
+  // Copy URL to clipboard
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "URL copied to clipboard" });
+  };
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -159,6 +249,14 @@ export default function AdminContent() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
+            <TabsTrigger value="pages" data-testid="tab-pages">
+              <FileText className="h-4 w-4 mr-2" />
+              Pages
+            </TabsTrigger>
+            <TabsTrigger value="media" data-testid="tab-media">
+              <Image className="h-4 w-4 mr-2" />
+              Media
+            </TabsTrigger>
             <TabsTrigger value="case-studies" data-testid="tab-case-studies">
               Case Studies
             </TabsTrigger>
@@ -169,6 +267,208 @@ export default function AdminContent() {
               FAQs
             </TabsTrigger>
           </TabsList>
+
+          {/* Pages (CMS) */}
+          <TabsContent value="pages" className="mt-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <div>
+                  <CardTitle>Website Pages</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Manage page content, hero images, and navigation visibility
+                  </p>
+                </div>
+                <Button
+                  onClick={() =>
+                    setPageDialog({
+                      open: true,
+                      data: { published: true, showInHeader: false, showInFooter: false, navOrder: 0 },
+                    })
+                  }
+                  data-testid="button-add-page"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Page
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {loadingPages ? (
+                  <div className="space-y-4">
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} className="h-16 w-full" />
+                    ))}
+                  </div>
+                ) : pages?.length ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Page</TableHead>
+                        <TableHead>Slug</TableHead>
+                        <TableHead>Navigation</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="w-24"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pages.map((page) => (
+                        <TableRow key={page.id} data-testid={`row-page-${page.id}`}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">{page.title}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <code className="text-xs bg-muted px-2 py-1 rounded">/{page.slug}</code>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              {page.showInHeader && <Badge variant="secondary">Header</Badge>}
+                              {page.showInFooter && <Badge variant="secondary">Footer</Badge>}
+                              {!page.showInHeader && !page.showInFooter && (
+                                <span className="text-muted-foreground text-sm">Hidden</span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {page.published ? (
+                              <Badge>Published</Badge>
+                            ) : (
+                              <Badge variant="outline">Draft</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setPageDialog({ open: true, data: page })}
+                                data-testid={`button-edit-page-${page.id}`}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  deleteMutation.mutate({
+                                    type: "pages",
+                                    id: page.id,
+                                  })
+                                }
+                                data-testid={`button-delete-page-${page.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="text-center py-8 text-muted-foreground">
+                    No pages yet. Add your first page to get started.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Media Library */}
+          <TabsContent value="media" className="mt-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <div>
+                  <CardTitle>Media Library</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Upload and manage images for your website
+                  </p>
+                </div>
+                <ObjectUploader
+                  maxNumberOfFiles={10}
+                  maxFileSize={10485760}
+                  onGetUploadParameters={getUploadParams}
+                  onComplete={handleUploadComplete}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload Images
+                </ObjectUploader>
+              </CardHeader>
+              <CardContent>
+                {loadingMedia ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {[1, 2, 3, 4, 5, 6].map((i) => (
+                      <Skeleton key={i} className="aspect-square w-full" />
+                    ))}
+                  </div>
+                ) : mediaItems?.length ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {mediaItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="group relative aspect-square bg-muted rounded-md overflow-hidden border"
+                        data-testid={`media-item-${item.id}`}
+                      >
+                        {item.mimeType.startsWith("image/") ? (
+                          <img
+                            src={`https://storage.googleapis.com/${process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID || 'bucket'}/${item.objectPath}`}
+                            alt={item.altText || item.originalName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <FileText className="h-8 w-8 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <Button
+                            size="icon"
+                            variant="secondary"
+                            onClick={() => copyToClipboard(item.objectPath)}
+                            data-testid={`button-copy-url-${item.id}`}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="destructive"
+                            onClick={() =>
+                              deleteMutation.mutate({
+                                type: "media",
+                                id: item.id,
+                              })
+                            }
+                            data-testid={`button-delete-media-${item.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-1">
+                          <p className="text-xs text-white truncate">{item.originalName}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <Image className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground mb-4">
+                      No images uploaded yet
+                    </p>
+                    <ObjectUploader
+                      maxNumberOfFiles={10}
+                      maxFileSize={10485760}
+                      onGetUploadParameters={getUploadParams}
+                      onComplete={handleUploadComplete}
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload Your First Image
+                    </ObjectUploader>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           {/* Case Studies */}
           <TabsContent value="case-studies" className="mt-6">
@@ -526,7 +826,7 @@ export default function AdminContent() {
               <div className="flex items-center gap-2">
                 <Switch
                   id="published"
-                  checked={caseStudyDialog.data?.published}
+                  checked={caseStudyDialog.data?.published ?? false}
                   onCheckedChange={(checked) =>
                     setCaseStudyDialog({
                       ...caseStudyDialog,
@@ -539,7 +839,7 @@ export default function AdminContent() {
               <div className="flex items-center gap-2">
                 <Switch
                   id="featured"
-                  checked={caseStudyDialog.data?.featured}
+                  checked={caseStudyDialog.data?.featured ?? false}
                   onCheckedChange={(checked) =>
                     setCaseStudyDialog({
                       ...caseStudyDialog,
@@ -629,7 +929,7 @@ export default function AdminContent() {
             <div className="flex items-center gap-2">
               <Switch
                 id="testimonialPublished"
-                checked={testimonialDialog.data?.published}
+                checked={testimonialDialog.data?.published ?? false}
                 onCheckedChange={(checked) =>
                   setTestimonialDialog({
                     ...testimonialDialog,
@@ -705,7 +1005,7 @@ export default function AdminContent() {
             <div className="flex items-center gap-2">
               <Switch
                 id="faqPublished"
-                checked={faqDialog.data?.published}
+                checked={faqDialog.data?.published ?? false}
                 onCheckedChange={(checked) =>
                   setFaqDialog({
                     ...faqDialog,
@@ -718,6 +1018,202 @@ export default function AdminContent() {
             <DialogFooter>
               <Button type="submit" disabled={faqMutation.isPending}>
                 {faqMutation.isPending ? "Saving..." : "Save"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Page Dialog */}
+      <Dialog
+        open={pageDialog.open}
+        onOpenChange={(open) =>
+          setPageDialog({ open, data: open ? pageDialog.data : null })
+        }
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {pageDialog.data?.id ? "Edit" : "Add"} Page
+            </DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              pageMutation.mutate({
+                ...pageDialog.data,
+                slug: formData.get("slug") as string,
+                title: formData.get("title") as string,
+                description: formData.get("description") as string,
+                heroImage: formData.get("heroImage") as string,
+                heroHeadline: formData.get("heroHeadline") as string,
+                heroSubheadline: formData.get("heroSubheadline") as string,
+                seoTitle: formData.get("seoTitle") as string,
+                seoDescription: formData.get("seoDescription") as string,
+                navOrder: parseInt(formData.get("navOrder") as string) || 0,
+              });
+            }}
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="pageTitle">Page Title</Label>
+                <Input
+                  id="pageTitle"
+                  name="title"
+                  defaultValue={pageDialog.data?.title}
+                  required
+                  data-testid="input-page-title"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pageSlug">URL Slug</Label>
+                <Input
+                  id="pageSlug"
+                  name="slug"
+                  defaultValue={pageDialog.data?.slug}
+                  placeholder="e.g., about-us"
+                  required
+                  data-testid="input-page-slug"
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="pageDescription">Description</Label>
+              <Textarea
+                id="pageDescription"
+                name="description"
+                rows={2}
+                defaultValue={pageDialog.data?.description || ""}
+                data-testid="input-page-description"
+              />
+            </div>
+
+            <div className="border-t pt-4">
+              <h4 className="text-sm font-medium mb-3">Hero Section</h4>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="heroImage">Hero Image URL</Label>
+                  <Input
+                    id="heroImage"
+                    name="heroImage"
+                    defaultValue={pageDialog.data?.heroImage || ""}
+                    placeholder="https://... or path from media library"
+                    data-testid="input-hero-image"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="heroHeadline">Hero Headline</Label>
+                    <Input
+                      id="heroHeadline"
+                      name="heroHeadline"
+                      defaultValue={pageDialog.data?.heroHeadline || ""}
+                      data-testid="input-hero-headline"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroSubheadline">Hero Subheadline</Label>
+                    <Textarea
+                      id="heroSubheadline"
+                      name="heroSubheadline"
+                      rows={2}
+                      defaultValue={pageDialog.data?.heroSubheadline || ""}
+                      data-testid="input-hero-subheadline"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <h4 className="text-sm font-medium mb-3">Navigation</h4>
+              <div className="grid grid-cols-3 gap-4 items-end">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="showInHeader"
+                    checked={pageDialog.data?.showInHeader || false}
+                    onCheckedChange={(checked) =>
+                      setPageDialog({
+                        ...pageDialog,
+                        data: { ...pageDialog.data, showInHeader: checked },
+                      })
+                    }
+                  />
+                  <Label htmlFor="showInHeader">Show in Header</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="showInFooter"
+                    checked={pageDialog.data?.showInFooter || false}
+                    onCheckedChange={(checked) =>
+                      setPageDialog({
+                        ...pageDialog,
+                        data: { ...pageDialog.data, showInFooter: checked },
+                      })
+                    }
+                  />
+                  <Label htmlFor="showInFooter">Show in Footer</Label>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="navOrder">Nav Order</Label>
+                  <Input
+                    id="navOrder"
+                    name="navOrder"
+                    type="number"
+                    defaultValue={pageDialog.data?.navOrder || 0}
+                    data-testid="input-nav-order"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <h4 className="text-sm font-medium mb-3">SEO Settings</h4>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="seoTitle">SEO Title</Label>
+                  <Input
+                    id="seoTitle"
+                    name="seoTitle"
+                    defaultValue={pageDialog.data?.seoTitle || ""}
+                    placeholder="Leave blank to use page title"
+                    data-testid="input-seo-title"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="seoDescription">SEO Description</Label>
+                  <Textarea
+                    id="seoDescription"
+                    name="seoDescription"
+                    rows={2}
+                    defaultValue={pageDialog.data?.seoDescription || ""}
+                    placeholder="Meta description for search engines"
+                    data-testid="input-seo-description"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 border-t pt-4">
+              <Switch
+                id="pagePublished"
+                checked={pageDialog.data?.published ?? true}
+                onCheckedChange={(checked) =>
+                  setPageDialog({
+                    ...pageDialog,
+                    data: { ...pageDialog.data, published: checked },
+                  })
+                }
+              />
+              <Label htmlFor="pagePublished">Published</Label>
+            </div>
+            
+            <DialogFooter>
+              <Button type="submit" disabled={pageMutation.isPending} data-testid="button-save-page">
+                {pageMutation.isPending ? "Saving..." : "Save Page"}
               </Button>
             </DialogFooter>
           </form>
