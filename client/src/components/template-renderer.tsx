@@ -1,6 +1,14 @@
 import { Link } from "wouter";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import type { Page, PageContent } from "@shared/schema";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 interface TemplateRendererProps {
   page: Page;
@@ -406,6 +414,126 @@ function ServiceTemplate({ blocks }: { blocks: Record<string, any> }) {
   );
 }
 
+function LeadCaptureForm() {
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    company: "",
+    message: "",
+    inquiryType: "not_sure" as const
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      return apiRequest("POST", "/api/leads", {
+        name: data.name,
+        email: data.email,
+        company: data.company || undefined,
+        message: data.message || undefined,
+        inquiryType: data.inquiryType,
+        source: "website"
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Message sent",
+        description: "Thank you for your interest. We'll be in touch soon.",
+      });
+      setFormData({
+        name: "",
+        email: "",
+        company: "",
+        message: "",
+        inquiryType: "not_sure"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Something went wrong",
+        description: "Please try again or contact us directly.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email) {
+      toast({
+        title: "Required fields missing",
+        description: "Please provide your name and email.",
+        variant: "destructive",
+      });
+      return;
+    }
+    mutation.mutate(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-xl">
+      <div className="space-y-2">
+        <Label htmlFor="name" className="text-sm font-light">Name *</Label>
+        <Input
+          id="name"
+          data-testid="input-name"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          placeholder="Your name"
+          className="font-light"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="email" className="text-sm font-light">Email *</Label>
+        <Input
+          id="email"
+          type="email"
+          data-testid="input-email"
+          value={formData.email}
+          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+          placeholder="you@company.com"
+          className="font-light"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="company" className="text-sm font-light">Company</Label>
+        <Input
+          id="company"
+          data-testid="input-company"
+          value={formData.company}
+          onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+          placeholder="Your company"
+          className="font-light"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="message" className="text-sm font-light">Message</Label>
+        <Textarea
+          id="message"
+          data-testid="input-message"
+          value={formData.message}
+          onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+          placeholder="Tell us about your project or event..."
+          rows={5}
+          className="font-light resize-none"
+        />
+      </div>
+
+      <Button
+        type="submit"
+        data-testid="button-submit-lead"
+        disabled={mutation.isPending}
+        className="w-full"
+      >
+        {mutation.isPending ? "Sending..." : "Send Message"}
+      </Button>
+    </form>
+  );
+}
+
 function ContactTemplate({ blocks }: { blocks: Record<string, any> }) {
   const header = blocks.header || {};
   const intro = blocks.intro || {};
@@ -428,7 +556,7 @@ function ContactTemplate({ blocks }: { blocks: Record<string, any> }) {
       </section>
 
       {intro.paragraphs?.length > 0 && (
-        <section className="pb-24 px-6 lg:px-8">
+        <section className="pb-12 px-6 lg:px-8">
           <div className="max-w-4xl mx-auto">
             <div className="space-y-6">
               {intro.paragraphs.map((p: string, i: number) => (
@@ -440,6 +568,12 @@ function ContactTemplate({ blocks }: { blocks: Record<string, any> }) {
           </div>
         </section>
       )}
+
+      <section className="pb-24 px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto">
+          <LeadCaptureForm />
+        </div>
+      </section>
     </>
   );
 }

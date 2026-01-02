@@ -50,8 +50,38 @@ Preferred communication style: Simple, everyday language.
 - `leads` - Enhanced CRM with stages, scores (hot/warm/cold), owner assignment, next actions, follow-up tracking, UTM attribution
 - `lead_activities` - Activity timeline (notes, calls, emails, meetings, stage changes)
 - `campaigns` - UTM campaign tracking with source, medium, campaign tags, click/lead counts
-- `pages` - CMS pages with slug, title, hero section, SEO fields, navigation visibility, publish status
+- `pages` - CMS pages with template system, JSONB content blocks, SEO fields, navigation visibility, publish status
+- `page_templates` - Template definitions with block configurations for each page type
 - `media_library` - Uploaded media assets with object storage paths, metadata, alt text
+
+### Template-Based CMS System
+The CMS uses a flexible template system where pages are rendered dynamically based on their template type:
+
+**Templates:**
+- `home` - Hero image, intro text, studio showcase, CTA section
+- `space` - Header, hero image, stats, detailed studio information with features
+- `whatwedo` - Services overview with feature grid and capabilities
+- `service` - Hero, intro, details list, feature grid, CTA (for events, content-production, culinary)
+- `contact` - Header, intro, lead capture form
+- `work` - Header with case studies portfolio
+
+**Block Types:**
+- `hero` - Full-screen hero with headline and background image
+- `header` - Page header with headline and subheadline
+- `heroImage` - Hero image with alt text
+- `text` - Intro paragraphs
+- `twoColumn` - Two-column layout with image and content
+- `servicePillars` - Service cards with features and links
+- `featureGrid` - Grid of features/capabilities
+- `stats` - Statistics display
+- `imageList` - Studio or project showcases with images
+- `cta` - Call-to-action section
+
+**Frontend Rendering:**
+- `client/src/pages/cms-page.tsx` - Fetches page data by slug
+- `client/src/components/template-renderer.tsx` - Renders template-specific layouts
+
+**Additional Tables:**
 - `case_studies` - Portfolio content with publish status
 - `testimonials` - Client testimonials
 - `faqs` - Frequently asked questions
