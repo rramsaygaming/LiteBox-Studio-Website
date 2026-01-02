@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import path from "path";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
@@ -6,6 +7,9 @@ import { setupAuth, setupAuthRoutes } from "./auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 const app = express();
+
+// Serve generated images and attached assets at /assets/
+app.use("/assets", express.static(path.resolve(process.cwd(), "attached_assets")));
 const httpServer = createServer(app);
 
 declare module "http" {
