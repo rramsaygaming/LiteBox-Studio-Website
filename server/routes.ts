@@ -790,6 +790,16 @@ export async function registerRoutes(
     }
   });
   
+  app.patch("/api/campaigns/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
+    try {
+      const campaign = await storage.updateCampaign(req.params.id, req.body);
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error updating campaign:", error);
+      res.status(500).json({ message: "Failed to update campaign" });
+    }
+  });
+
   app.delete("/api/campaigns/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteCampaign(req.params.id);
@@ -797,6 +807,58 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting campaign:", error);
       res.status(500).json({ message: "Failed to delete campaign" });
+    }
+  });
+
+  // AI content generation for campaigns
+  app.post("/api/campaigns/generate-content", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
+    try {
+      const { name, source, medium, campaign } = req.body;
+      
+      const OpenAI = (await import("openai")).default;
+      const openai = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+      
+      const prompt = `Generate marketing content for a UTM campaign with the following details:
+- Campaign Name: ${name || "Marketing Campaign"}
+- Source: ${source || "social media"}
+- Medium: ${medium || "social"}
+- Campaign Tag: ${campaign || "promo"}
+
+The business is The LiteBox, a hospitality-driven creative environment in Hartford, CT offering:
+1. Corporate Broadcast & Hybrid Events
+2. Studio A — Brand Content & Production Days
+3. Studio B — Kitchen + Bar Studio for Culinary & Hospitality Activations
+
+Please provide:
+1. A compelling 1-2 sentence campaign description
+2. 3-5 relevant tags/keywords (comma-separated)
+
+Respond in JSON format:
+{
+  "description": "...",
+  "tags": "tag1, tag2, tag3"
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 500,
+      });
+
+      const content = response.choices[0]?.message?.content || "{}";
+      const parsed = JSON.parse(content);
+      
+      res.json({
+        description: parsed.description || "",
+        tags: parsed.tags || "",
+      });
+    } catch (error) {
+      console.error("Error generating campaign content:", error);
+      res.status(500).json({ message: "Failed to generate content" });
     }
   });
   

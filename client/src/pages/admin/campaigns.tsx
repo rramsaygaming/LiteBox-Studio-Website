@@ -40,6 +40,9 @@ import {
   Trash2,
   Link as LinkIcon,
   Check,
+  Pencil,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -85,11 +88,16 @@ function CampaignForm({
   onSubmit, 
   isLoading,
   defaultValues,
+  mode = "create",
 }: { 
   onSubmit: (values: CampaignFormValues) => void;
   isLoading: boolean;
   defaultValues?: Partial<CampaignFormValues>;
+  mode?: "create" | "edit";
 }) {
+  const { toast } = useToast();
+  const [isGenerating, setIsGenerating] = useState(false);
+  
   const form = useForm<CampaignFormValues>({
     resolver: zodResolver(campaignFormSchema),
     defaultValues: {
@@ -122,6 +130,31 @@ function CampaignForm({
     }
   })();
 
+  const handleGenerateAI = async () => {
+    setIsGenerating(true);
+    try {
+      const response = await apiRequest("POST", "/api/campaigns/generate-content", {
+        name: watchedValues.name,
+        source: watchedValues.source,
+        medium: watchedValues.medium,
+        campaign: watchedValues.campaign,
+      });
+      const data = await response.json();
+      
+      if (data.description) {
+        form.setValue("description", data.description);
+      }
+      if (data.tags) {
+        form.setValue("term", data.tags);
+      }
+      toast({ title: "AI content generated successfully" });
+    } catch (error) {
+      toast({ title: "Failed to generate AI content", variant: "destructive" });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -144,7 +177,24 @@ function CampaignForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (optional)</FormLabel>
+              <div className="flex items-center justify-between gap-2">
+                <FormLabel>Description (optional)</FormLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleGenerateAI}
+                  disabled={isGenerating}
+                  data-testid="button-generate-ai"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4 mr-1" />
+                  )}
+                  {isGenerating ? "Generating..." : "Generate with AI"}
+                </Button>
+              </div>
               <FormControl>
                 <Textarea 
                   placeholder="Brief description of the campaign..." 
@@ -164,7 +214,7 @@ function CampaignForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Source (utm_source)</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
                     <SelectTrigger data-testid="select-campaign-source">
                       <SelectValue placeholder="Select source" />
@@ -232,9 +282,9 @@ function CampaignForm({
             name="term"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Term (optional)</FormLabel>
+                <FormLabel>Tags/Keywords (optional)</FormLabel>
                 <FormControl>
-                  <Input placeholder="running+shoes..." {...field} data-testid="input-campaign-term" />
+                  <Input placeholder="events, production, culinary..." {...field} data-testid="input-campaign-term" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -284,7 +334,7 @@ function CampaignForm({
         )}
 
         <Button type="submit" className="w-full" disabled={isLoading} data-testid="button-save-campaign">
-          {isLoading ? "Saving..." : "Save Campaign"}
+          {isLoading ? "Saving..." : mode === "edit" ? "Update Campaign" : "Save Campaign"}
         </Button>
       </form>
     </Form>
@@ -317,6 +367,7 @@ function CopyButton({ text }: { text: string }) {
 export default function AdminCampaigns() {
   const { toast } = useToast();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
 
   const { data: campaigns, isLoading } = useQuery<Campaign[]>({
     queryKey: ["/api/campaigns"],
@@ -333,6 +384,20 @@ export default function AdminCampaigns() {
     },
     onError: () => {
       toast({ title: "Failed to create campaign", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, values }: { id: string; values: CampaignFormValues }) => {
+      return apiRequest("PATCH", `/api/campaigns/${id}`, values);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
+      setEditingCampaign(null);
+      toast({ title: "Campaign updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update campaign", variant: "destructive" });
     },
   });
 
@@ -389,6 +454,7 @@ export default function AdminCampaigns() {
               <CampaignForm
                 onSubmit={(values) => createMutation.mutate(values)}
                 isLoading={createMutation.isPending}
+                mode="create"
               />
             </DialogContent>
           </Dialog>
@@ -463,6 +529,9 @@ export default function AdminCampaigns() {
                         <div>
                           <p className="font-medium">{campaign.name}</p>
                           <p className="text-xs text-muted-foreground font-mono">{campaign.campaign}</p>
+                          {campaign.description && (
+                            <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{campaign.description}</p>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -482,6 +551,14 @@ export default function AdminCampaigns() {
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
                           <CopyButton text={generateUtmUrl(campaign)} />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setEditingCampaign(campaign)}
+                            data-testid={`button-edit-campaign-${campaign.id}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -512,6 +589,32 @@ export default function AdminCampaigns() {
             )}
           </CardContent>
         </Card>
+
+        <Dialog open={!!editingCampaign} onOpenChange={(open) => !open && setEditingCampaign(null)}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Campaign</DialogTitle>
+            </DialogHeader>
+            {editingCampaign && (
+              <CampaignForm
+                onSubmit={(values) => updateMutation.mutate({ id: editingCampaign.id, values })}
+                isLoading={updateMutation.isPending}
+                mode="edit"
+                defaultValues={{
+                  name: editingCampaign.name,
+                  description: editingCampaign.description || "",
+                  source: editingCampaign.source as CampaignFormValues["source"],
+                  medium: editingCampaign.medium,
+                  campaign: editingCampaign.campaign,
+                  content: editingCampaign.content || "",
+                  term: editingCampaign.term || "",
+                  targetUrl: editingCampaign.targetUrl,
+                  active: editingCampaign.active ?? true,
+                }}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
