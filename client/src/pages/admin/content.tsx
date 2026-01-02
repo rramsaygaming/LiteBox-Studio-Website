@@ -36,6 +36,7 @@ import { AdminLayout } from "@/components/layout/admin-layout";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { ImagePicker } from "@/components/image-picker";
 import type { CaseStudy, Testimonial, Faq, Page, Media, PageTemplate, PageContent, BlockType, PageTemplateBlock } from "@shared/schema";
 import {
   Accordion,
@@ -193,7 +194,7 @@ export default function AdminContent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pages"] });
-      setPageDialog({ open: false, data: null });
+      setPageDialog({ open: false, data: null, contentBlocks: {} });
       toast({ title: "Page saved" });
     },
     onError: () => {
@@ -1289,15 +1290,12 @@ function BlockEditor({
     case "hero":
       return (
         <div className="space-y-3">
-          <div className="space-y-2">
-            <Label>Hero Image URL</Label>
-            <Input
-              value={value.image || ""}
-              onChange={(e) => onChange({ ...value, image: e.target.value })}
-              placeholder="https://... or /assets/..."
-              data-testid={`input-${blockKey}-image`}
-            />
-          </div>
+          <ImagePicker
+            label="Hero Image"
+            value={value.image || ""}
+            onChange={(img) => onChange({ ...value, image: img })}
+            placeholder="Select or upload a hero image"
+          />
           <div className="space-y-2">
             <Label>Headline</Label>
             <Input
@@ -1344,15 +1342,12 @@ function BlockEditor({
     case "heroImage":
       return (
         <div className="space-y-3">
-          <div className="space-y-2">
-            <Label>Image URL</Label>
-            <Input
-              value={value.image || ""}
-              onChange={(e) => onChange({ ...value, image: e.target.value })}
-              placeholder="https://... or /assets/..."
-              data-testid={`input-${blockKey}-image`}
-            />
-          </div>
+          <ImagePicker
+            label="Image"
+            value={value.image || ""}
+            onChange={(img) => onChange({ ...value, image: img })}
+            placeholder="Select or upload an image"
+          />
           <div className="space-y-2">
             <Label>Alt Text</Label>
             <Input
@@ -1408,17 +1403,15 @@ function BlockEditor({
                   rows={2}
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Image URL</Label>
-                <Input
-                  value={item.image || ""}
-                  onChange={(e) => {
-                    const items = [...(value.items || [{}, {}])];
-                    items[index] = { ...items[index], image: e.target.value };
-                    onChange({ ...value, items });
-                  }}
-                />
-              </div>
+              <ImagePicker
+                label="Image"
+                value={item.image || ""}
+                onChange={(img) => {
+                  const items = [...(value.items || [{}, {}])];
+                  items[index] = { ...items[index], image: img };
+                  onChange({ ...value, items });
+                }}
+              />
               <div className="space-y-2">
                 <Label>Features (one per line)</Label>
                 <Textarea
@@ -1442,30 +1435,26 @@ function BlockEditor({
           {(value.items || [{}, {}, {}]).map((item: any, index: number) => (
             <div key={index} className="p-3 border rounded-md space-y-3">
               <h5 className="text-sm font-medium">Service {index + 1}</h5>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input
-                    value={item.title || ""}
-                    onChange={(e) => {
-                      const items = [...(value.items || [{}, {}, {}])];
-                      items[index] = { ...items[index], title: e.target.value };
-                      onChange({ ...value, items });
-                    }}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Image URL</Label>
-                  <Input
-                    value={item.image || ""}
-                    onChange={(e) => {
-                      const items = [...(value.items || [{}, {}, {}])];
-                      items[index] = { ...items[index], image: e.target.value };
-                      onChange({ ...value, items });
-                    }}
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label>Title</Label>
+                <Input
+                  value={item.title || ""}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}, {}])];
+                    items[index] = { ...items[index], title: e.target.value };
+                    onChange({ ...value, items });
+                  }}
+                />
               </div>
+              <ImagePicker
+                label="Service Image"
+                value={item.image || ""}
+                onChange={(img) => {
+                  const items = [...(value.items || [{}, {}, {}])];
+                  items[index] = { ...items[index], image: img };
+                  onChange({ ...value, items });
+                }}
+              />
               <div className="space-y-2">
                 <Label>Description</Label>
                 <Textarea
@@ -1610,22 +1599,18 @@ function BlockEditor({
     case "imageList":
       return (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label>Image URL</Label>
-              <Input
-                value={value.image || ""}
-                onChange={(e) => onChange({ ...value, image: e.target.value })}
-                data-testid={`input-${blockKey}-image`}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Image Alt Text</Label>
-              <Input
-                value={value.imageAlt || ""}
-                onChange={(e) => onChange({ ...value, imageAlt: e.target.value })}
-              />
-            </div>
+          <ImagePicker
+            label="Image"
+            value={value.image || ""}
+            onChange={(img) => onChange({ ...value, image: img })}
+            placeholder="Select or upload an image"
+          />
+          <div className="space-y-2">
+            <Label>Image Alt Text</Label>
+            <Input
+              value={value.imageAlt || ""}
+              onChange={(e) => onChange({ ...value, imageAlt: e.target.value })}
+            />
           </div>
           <div className="space-y-2">
             <Label>Section Title</Label>
