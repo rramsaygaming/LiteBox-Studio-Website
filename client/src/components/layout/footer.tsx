@@ -14,7 +14,7 @@ export function Footer() {
   
   const footerLinks = navData?.footer?.map(page => ({
     name: page.title,
-    href: `/${page.slug}`,
+    href: page.slug === "home" ? "/" : `/${page.slug}`,
   })) || [];
 
   return (

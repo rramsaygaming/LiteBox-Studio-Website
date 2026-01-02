@@ -22,7 +22,7 @@ export function Header() {
   
   const navigation = navData?.header?.map(page => ({
     name: page.title,
-    href: `/${page.slug}`,
+    href: page.slug === "home" ? "/" : `/${page.slug}`,
   })) || [];
 
   useEffect(() => {
