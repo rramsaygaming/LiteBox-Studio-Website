@@ -50,6 +50,8 @@ Preferred communication style: Simple, everyday language.
 - `leads` - Enhanced CRM with stages, scores (hot/warm/cold), owner assignment, next actions, follow-up tracking, UTM attribution
 - `lead_activities` - Activity timeline (notes, calls, emails, meetings, stage changes)
 - `campaigns` - UTM campaign tracking with source, medium, campaign tags, click/lead counts
+- `pages` - CMS pages with slug, title, hero section, SEO fields, navigation visibility, publish status
+- `media_library` - Uploaded media assets with object storage paths, metadata, alt text
 - `case_studies` - Portfolio content with publish status
 - `testimonials` - Client testimonials
 - `faqs` - Frequently asked questions
@@ -97,7 +99,7 @@ Preferred communication style: Simple, everyday language.
 - `/admin` - Dashboard with action panels (new leads today, overdue follow-ups, pipeline health, conversion metrics)
 - `/admin/leads` - Enhanced CRM with list/Kanban views, lead scoring, activity timeline, bulk actions, campaign filtering
 - `/admin/campaigns` - UTM campaign management with link builder and performance tracking (manager+)
-- `/admin/content` - Content management (manager+)
+- `/admin/content` - CMS with Pages editor (hero, SEO, navigation) and Media Library with image upload (manager+)
 - `/admin/analytics` - Analytics dashboard (manager+)
 - `/admin/users` - Team Access management (admin only)
 
