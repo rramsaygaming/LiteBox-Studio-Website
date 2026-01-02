@@ -886,7 +886,7 @@ Respond in JSON format:
   });
   
   // ----- PAGES (CMS) ----- (manager+ can manage)
-  app.get("/api/pages", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.get("/api/pages", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const pages = await storage.getPages();
       res.json(pages);
@@ -896,7 +896,7 @@ Respond in JSON format:
     }
   });
   
-  app.get("/api/pages/:id", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.get("/api/pages/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const page = await storage.getPage(req.params.id);
       if (!page) {
@@ -909,7 +909,7 @@ Respond in JSON format:
     }
   });
   
-  app.post("/api/pages", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.post("/api/pages", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const authReq = req as AuthenticatedRequest;
       const page = await storage.createPage({
@@ -923,7 +923,7 @@ Respond in JSON format:
     }
   });
   
-  app.patch("/api/pages/:id", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.patch("/api/pages/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const authReq = req as AuthenticatedRequest;
       const page = await storage.updatePage(req.params.id, {
@@ -980,7 +980,7 @@ Respond in JSON format:
   });
   
   // ----- MEDIA LIBRARY ----- (manager+ can manage)
-  app.get("/api/media", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.get("/api/media", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const media = await storage.getMedia();
       res.json(media);
@@ -990,7 +990,7 @@ Respond in JSON format:
     }
   });
   
-  app.post("/api/media", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.post("/api/media", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       const authReq = req as AuthenticatedRequest;
       const media = await storage.createMedia({
@@ -1004,7 +1004,7 @@ Respond in JSON format:
     }
   });
   
-  app.delete("/api/media/:id", isAuthenticated, requireRole("manager"), async (req, res) => {
+  app.delete("/api/media/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {
       await storage.deleteMedia(req.params.id);
       res.status(204).send();
