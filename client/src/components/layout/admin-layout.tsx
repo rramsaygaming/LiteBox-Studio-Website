@@ -7,6 +7,7 @@ import {
   Shield,
   LogOut,
   ChevronLeft,
+  Megaphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -39,6 +40,7 @@ interface NavItem {
 const navigation: NavItem[] = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard, minRole: ["admin", "manager", "staff"] },
   { name: "Leads", href: "/admin/leads", icon: Users, minRole: ["admin", "manager", "staff"] },
+  { name: "Campaigns", href: "/admin/campaigns", icon: Megaphone, minRole: ["admin", "manager"] },
   { name: "Content", href: "/admin/content", icon: BookOpen, minRole: ["admin", "manager"] },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3, minRole: ["admin", "manager"] },
   { name: "Team Access", href: "/admin/users", icon: Shield, minRole: ["admin"] },

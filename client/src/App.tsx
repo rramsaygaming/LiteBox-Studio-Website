@@ -20,6 +20,7 @@ import NotFound from "@/pages/not-found";
 import AdminLogin from "@/pages/admin/login";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminLeads from "@/pages/admin/leads";
+import AdminCampaigns from "@/pages/admin/campaigns";
 import AdminContent from "@/pages/admin/content";
 import AdminAnalytics from "@/pages/admin/analytics";
 import AdminUsers from "@/pages/admin/users";
@@ -70,6 +71,9 @@ function Router() {
       </Route>
       <Route path="/admin/leads">
         {() => <AdminProtectedRoute component={AdminLeads} />}
+      </Route>
+      <Route path="/admin/campaigns">
+        {() => <AdminProtectedRoute component={AdminCampaigns} />}
       </Route>
       <Route path="/admin/content">
         {() => <AdminProtectedRoute component={AdminContent} />}

@@ -20,6 +20,7 @@ import {
   Square,
   LayoutGrid,
   List,
+  Megaphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,7 @@ import { AdminLayout } from "@/components/layout/admin-layout";
 import { PipelineBoard } from "@/components/admin/pipeline-board";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Lead } from "@shared/schema";
+import type { Lead, Campaign } from "@shared/schema";
 
 interface LeadActivity {
   id: string;
@@ -116,6 +117,7 @@ export default function AdminLeads() {
   const [newNote, setNewNote] = useState("");
   const [activityType, setActivityType] = useState<"note" | "call" | "email" | "meeting">("note");
   const [specialFilter, setSpecialFilter] = useState<"none" | "newToday" | "overdue">("none");
+  const [campaignFilter, setCampaignFilter] = useState<string>("all");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -128,6 +130,10 @@ export default function AdminLeads() {
 
   const { data: leads, isLoading } = useQuery<Lead[]>({
     queryKey: ["/api/leads"],
+  });
+
+  const { data: campaigns } = useQuery<Campaign[]>({
+    queryKey: ["/api/campaigns"],
   });
 
   const { data: activities, refetch: refetchActivities } = useQuery<LeadActivity[]>({
@@ -190,6 +196,7 @@ export default function AdminLeads() {
         lead.company?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStage = stageFilter === "all" || lead.stage === stageFilter;
       const matchesScore = scoreFilter === "all" || lead.score === scoreFilter;
+      const matchesCampaign = campaignFilter === "all" || lead.utmCampaign === campaignFilter;
 
       let matchesSpecialFilter = true;
       if (specialFilter === "newToday" && lead.createdAt) {
@@ -201,9 +208,9 @@ export default function AdminLeads() {
         matchesSpecialFilter = false;
       }
 
-      return matchesSearch && matchesStage && matchesScore && matchesSpecialFilter;
+      return matchesSearch && matchesStage && matchesScore && matchesCampaign && matchesSpecialFilter;
     });
-  }, [leads, searchQuery, stageFilter, scoreFilter, specialFilter]);
+  }, [leads, searchQuery, stageFilter, scoreFilter, campaignFilter, specialFilter]);
 
   const formatDate = (date: Date | string | null) => {
     if (!date) return "—";
@@ -391,6 +398,22 @@ export default function AdminLeads() {
                   ))}
                 </SelectContent>
               </Select>
+              {campaigns && campaigns.length > 0 && (
+                <Select value={campaignFilter} onValueChange={setCampaignFilter}>
+                  <SelectTrigger className="w-full sm:w-48" data-testid="select-campaign-filter">
+                    <Megaphone className="h-4 w-4 mr-2" />
+                    <SelectValue placeholder="Campaign" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Campaigns</SelectItem>
+                    {campaigns.map((campaign) => (
+                      <SelectItem key={campaign.id} value={campaign.campaign}>
+                        {campaign.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
           </CardContent>
         </Card>
