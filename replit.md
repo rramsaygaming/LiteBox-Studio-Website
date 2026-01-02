@@ -47,13 +47,17 @@ Preferred communication style: Simple, everyday language.
 - **Migrations:** Drizzle Kit with `drizzle-kit push` for schema sync
 
 **Core Tables:**
-- `leads` - CRM lead management with stages (new → won/lost)
+- `leads` - Enhanced CRM with stages, scores (hot/warm/cold), owner assignment, next actions, follow-up tracking, UTM attribution
+- `lead_activities` - Activity timeline (notes, calls, emails, meetings, stage changes)
+- `campaigns` - UTM campaign tracking with source, medium, campaign tags, click/lead counts
 - `case_studies` - Portfolio content with publish status
 - `testimonials` - Client testimonials
 - `faqs` - Frequently asked questions
 - `site_content` - CMS content blocks
 - `admin_users` - Admin user accounts with email/password (admin, manager, staff roles)
 - `admin_sessions` - Session storage for admin authentication
+- `settings` - Site configuration and integration settings
+- `audit_logs` - Admin action tracking
 
 ### Authentication & Authorization
 - Custom email/password authentication with bcrypt (12 rounds)
@@ -90,8 +94,9 @@ Preferred communication style: Simple, everyday language.
 
 **Admin Routes (Protected by role):**
 - `/admin/login` - Custom admin login page
-- `/admin` - Dashboard overview (all roles)
-- `/admin/leads` - Lead management CRM (all roles)
+- `/admin` - Dashboard with action panels (new leads today, overdue follow-ups, pipeline health, conversion metrics)
+- `/admin/leads` - Enhanced CRM with list/Kanban views, lead scoring, activity timeline, bulk actions, campaign filtering
+- `/admin/campaigns` - UTM campaign management with link builder and performance tracking (manager+)
 - `/admin/content` - Content management (manager+)
 - `/admin/analytics` - Analytics dashboard (manager+)
 - `/admin/users` - Team Access management (admin only)
