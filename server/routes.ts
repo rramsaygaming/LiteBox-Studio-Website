@@ -979,6 +979,30 @@ Respond in JSON format:
     }
   });
   
+  // ----- PAGE TEMPLATES ----- (public read, admin manage)
+  app.get("/api/templates", async (req, res) => {
+    try {
+      const templates = await storage.getPageTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+  
+  app.get("/api/templates/:key", async (req, res) => {
+    try {
+      const template = await storage.getPageTemplateByKey(req.params.key);
+      if (!template) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      res.json(template);
+    } catch (error) {
+      console.error("Error fetching template:", error);
+      res.status(500).json({ message: "Failed to fetch template" });
+    }
+  });
+  
   // ----- MEDIA LIBRARY ----- (manager+ can manage)
   app.get("/api/media", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
     try {

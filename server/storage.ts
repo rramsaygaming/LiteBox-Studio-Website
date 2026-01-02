@@ -14,6 +14,7 @@ import {
   auditLogs,
   pages,
   mediaLibrary,
+  pageTemplates,
   type Lead,
   type InsertLead,
   type Contact,
@@ -40,6 +41,8 @@ import {
   type InsertPage,
   type Media,
   type InsertMedia,
+  type PageTemplate,
+  type InsertPageTemplate,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, ilike, or, sql, gte, lte, isNull, asc } from "drizzle-orm";
@@ -169,6 +172,14 @@ export interface IStorage {
   getMediaItem(id: string): Promise<Media | undefined>;
   createMedia(media: InsertMedia): Promise<Media>;
   deleteMedia(id: string): Promise<boolean>;
+  
+  // Page Templates
+  getPageTemplates(): Promise<PageTemplate[]>;
+  getPageTemplate(id: string): Promise<PageTemplate | undefined>;
+  getPageTemplateByKey(key: string): Promise<PageTemplate | undefined>;
+  createPageTemplate(template: InsertPageTemplate): Promise<PageTemplate>;
+  updatePageTemplate(id: string, data: Partial<PageTemplate>): Promise<PageTemplate | undefined>;
+  deletePageTemplate(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -739,6 +750,40 @@ export class DatabaseStorage implements IStorage {
   
   async deleteMedia(id: string): Promise<boolean> {
     await db.delete(mediaLibrary).where(eq(mediaLibrary.id, id));
+    return true;
+  }
+  
+  // Page Templates
+  async getPageTemplates(): Promise<PageTemplate[]> {
+    return db.select().from(pageTemplates).orderBy(asc(pageTemplates.name));
+  }
+  
+  async getPageTemplate(id: string): Promise<PageTemplate | undefined> {
+    const [template] = await db.select().from(pageTemplates).where(eq(pageTemplates.id, id));
+    return template;
+  }
+  
+  async getPageTemplateByKey(key: string): Promise<PageTemplate | undefined> {
+    const [template] = await db.select().from(pageTemplates).where(eq(pageTemplates.key, key));
+    return template;
+  }
+  
+  async createPageTemplate(template: InsertPageTemplate): Promise<PageTemplate> {
+    const [newTemplate] = await db.insert(pageTemplates).values(template).returning();
+    return newTemplate;
+  }
+  
+  async updatePageTemplate(id: string, data: Partial<PageTemplate>): Promise<PageTemplate | undefined> {
+    const [updated] = await db
+      .update(pageTemplates)
+      .set(data)
+      .where(eq(pageTemplates.id, id))
+      .returning();
+    return updated;
+  }
+  
+  async deletePageTemplate(id: string): Promise<boolean> {
+    await db.delete(pageTemplates).where(eq(pageTemplates.id, id));
     return true;
   }
 }

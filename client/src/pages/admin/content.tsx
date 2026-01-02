@@ -36,7 +36,13 @@ import { AdminLayout } from "@/components/layout/admin-layout";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
-import type { CaseStudy, Testimonial, Faq, Page, Media } from "@shared/schema";
+import type { CaseStudy, Testimonial, Faq, Page, Media, PageTemplate, PageContent, BlockType, PageTemplateBlock } from "@shared/schema";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 const categoryLabels: Record<string, string> = {
   broadcast: "Broadcast",
@@ -51,6 +57,11 @@ export default function AdminContent() {
   // Pages (CMS)
   const { data: pages, isLoading: loadingPages } = useQuery<Page[]>({
     queryKey: ["/api/pages"],
+  });
+
+  // Page Templates
+  const { data: templates } = useQuery<PageTemplate[]>({
+    queryKey: ["/api/templates"],
   });
 
   // Media Library
@@ -95,7 +106,11 @@ export default function AdminContent() {
   const [pageDialog, setPageDialog] = useState<{
     open: boolean;
     data: Partial<Page> | null;
-  }>({ open: false, data: null });
+    contentBlocks: Record<string, any>;
+  }>({ open: false, data: null, contentBlocks: {} });
+  
+  // Get selected template for page dialog
+  const selectedTemplate = templates?.find(t => t.key === pageDialog.data?.templateKey);
 
   // Media Dialog State (for viewing/editing media)
   const [mediaDialog, setMediaDialog] = useState<{
@@ -283,6 +298,7 @@ export default function AdminContent() {
                     setPageDialog({
                       open: true,
                       data: { published: true, showInHeader: false, showInFooter: false, navOrder: 0 },
+                      contentBlocks: {},
                     })
                   }
                   data-testid="button-add-page"
@@ -304,6 +320,7 @@ export default function AdminContent() {
                       <TableRow>
                         <TableHead>Page</TableHead>
                         <TableHead>Slug</TableHead>
+                        <TableHead>Template</TableHead>
                         <TableHead>Navigation</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="w-24"></TableHead>
@@ -319,6 +336,13 @@ export default function AdminContent() {
                           </TableCell>
                           <TableCell>
                             <code className="text-xs bg-muted px-2 py-1 rounded">/{page.slug}</code>
+                          </TableCell>
+                          <TableCell>
+                            {page.templateKey ? (
+                              <Badge variant="outline">{templates?.find(t => t.key === page.templateKey)?.name || page.templateKey}</Badge>
+                            ) : (
+                              <span className="text-muted-foreground text-sm">None</span>
+                            )}
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-1">
@@ -341,7 +365,11 @@ export default function AdminContent() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => setPageDialog({ open: true, data: page })}
+                                onClick={() => setPageDialog({ 
+                                  open: true, 
+                                  data: page,
+                                  contentBlocks: (page.content as PageContent)?.blocks || {}
+                                })}
                                 data-testid={`button-edit-page-${page.id}`}
                               >
                                 <Edit className="h-4 w-4" />
@@ -1024,14 +1052,14 @@ export default function AdminContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Page Dialog */}
+      {/* Page Dialog - Enhanced with Template & Block Editing */}
       <Dialog
         open={pageDialog.open}
         onOpenChange={(open) =>
-          setPageDialog({ open, data: open ? pageDialog.data : null })
+          setPageDialog({ open, data: open ? pageDialog.data : null, contentBlocks: open ? pageDialog.contentBlocks : {} })
         }
       >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {pageDialog.data?.id ? "Edit" : "Add"} Page
@@ -1046,12 +1074,10 @@ export default function AdminContent() {
                 slug: formData.get("slug") as string,
                 title: formData.get("title") as string,
                 description: formData.get("description") as string,
-                heroImage: formData.get("heroImage") as string,
-                heroHeadline: formData.get("heroHeadline") as string,
-                heroSubheadline: formData.get("heroSubheadline") as string,
                 seoTitle: formData.get("seoTitle") as string,
                 seoDescription: formData.get("seoDescription") as string,
                 navOrder: parseInt(formData.get("navOrder") as string) || 0,
+                content: { blocks: pageDialog.contentBlocks } as PageContent,
               });
             }}
             className="space-y-4"
@@ -1091,42 +1117,66 @@ export default function AdminContent() {
               />
             </div>
 
+            {/* Template Selection */}
             <div className="border-t pt-4">
-              <h4 className="text-sm font-medium mb-3">Hero Section</h4>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="heroImage">Hero Image URL</Label>
-                  <Input
-                    id="heroImage"
-                    name="heroImage"
-                    defaultValue={pageDialog.data?.heroImage || ""}
-                    placeholder="https://... or path from media library"
-                    data-testid="input-hero-image"
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="heroHeadline">Hero Headline</Label>
-                    <Input
-                      id="heroHeadline"
-                      name="heroHeadline"
-                      defaultValue={pageDialog.data?.heroHeadline || ""}
-                      data-testid="input-hero-headline"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="heroSubheadline">Hero Subheadline</Label>
-                    <Textarea
-                      id="heroSubheadline"
-                      name="heroSubheadline"
-                      rows={2}
-                      defaultValue={pageDialog.data?.heroSubheadline || ""}
-                      data-testid="input-hero-subheadline"
-                    />
-                  </div>
-                </div>
-              </div>
+              <h4 className="text-sm font-medium mb-3">Page Template</h4>
+              <Select
+                value={pageDialog.data?.templateKey || ""}
+                onValueChange={(value) =>
+                  setPageDialog({
+                    ...pageDialog,
+                    data: { ...pageDialog.data, templateKey: value },
+                  })
+                }
+              >
+                <SelectTrigger data-testid="select-template">
+                  <SelectValue placeholder="Select a template" />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates?.map((template) => (
+                    <SelectItem key={template.key} value={template.key}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedTemplate?.description && (
+                <p className="text-xs text-muted-foreground mt-1">{selectedTemplate.description}</p>
+              )}
             </div>
+
+            {/* Content Blocks Editor */}
+            {selectedTemplate && (
+              <div className="border-t pt-4">
+                <h4 className="text-sm font-medium mb-3">Page Content</h4>
+                <Accordion type="multiple" className="w-full">
+                  {(selectedTemplate.blocks as PageTemplateBlock[])?.map((block) => (
+                    <AccordionItem key={block.key} value={block.key}>
+                      <AccordionTrigger className="text-sm">
+                        {block.label}
+                        {block.required && <Badge variant="secondary" className="ml-2">Required</Badge>}
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <BlockEditor
+                          blockType={block.type}
+                          blockKey={block.key}
+                          value={pageDialog.contentBlocks[block.key] || {}}
+                          onChange={(value) =>
+                            setPageDialog({
+                              ...pageDialog,
+                              contentBlocks: {
+                                ...pageDialog.contentBlocks,
+                                [block.key]: value,
+                              },
+                            })
+                          }
+                        />
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </div>
+            )}
 
             <div className="border-t pt-4">
               <h4 className="text-sm font-medium mb-3">Navigation</h4>
@@ -1221,4 +1271,428 @@ export default function AdminContent() {
       </Dialog>
     </AdminLayout>
   );
+}
+
+// Block Editor Component - renders different editors based on block type
+function BlockEditor({ 
+  blockType, 
+  blockKey, 
+  value, 
+  onChange 
+}: { 
+  blockType: BlockType; 
+  blockKey: string;
+  value: any; 
+  onChange: (value: any) => void;
+}) {
+  switch (blockType) {
+    case "hero":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label>Hero Image URL</Label>
+            <Input
+              value={value.image || ""}
+              onChange={(e) => onChange({ ...value, image: e.target.value })}
+              placeholder="https://... or /assets/..."
+              data-testid={`input-${blockKey}-image`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Headline</Label>
+            <Input
+              value={value.headline || ""}
+              onChange={(e) => onChange({ ...value, headline: e.target.value })}
+              data-testid={`input-${blockKey}-headline`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Subheadline</Label>
+            <Textarea
+              value={value.subheadline || ""}
+              onChange={(e) => onChange({ ...value, subheadline: e.target.value })}
+              rows={2}
+              data-testid={`input-${blockKey}-subheadline`}
+            />
+          </div>
+        </div>
+      );
+
+    case "header":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label>Headline</Label>
+            <Input
+              value={value.headline || ""}
+              onChange={(e) => onChange({ ...value, headline: e.target.value })}
+              data-testid={`input-${blockKey}-headline`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Subheadline</Label>
+            <Textarea
+              value={value.subheadline || ""}
+              onChange={(e) => onChange({ ...value, subheadline: e.target.value })}
+              rows={2}
+              data-testid={`input-${blockKey}-subheadline`}
+            />
+          </div>
+        </div>
+      );
+
+    case "heroImage":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label>Image URL</Label>
+            <Input
+              value={value.image || ""}
+              onChange={(e) => onChange({ ...value, image: e.target.value })}
+              placeholder="https://... or /assets/..."
+              data-testid={`input-${blockKey}-image`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Alt Text</Label>
+            <Input
+              value={value.alt || ""}
+              onChange={(e) => onChange({ ...value, alt: e.target.value })}
+              data-testid={`input-${blockKey}-alt`}
+            />
+          </div>
+        </div>
+      );
+
+    case "text":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label>Paragraphs (one per line)</Label>
+            <Textarea
+              value={(value.paragraphs || []).join("\n\n")}
+              onChange={(e) => onChange({ ...value, paragraphs: e.target.value.split("\n\n").filter(Boolean) })}
+              rows={6}
+              data-testid={`input-${blockKey}-paragraphs`}
+            />
+          </div>
+        </div>
+      );
+
+    case "twoColumn":
+      return (
+        <div className="space-y-4">
+          {(value.items || [{}, {}]).map((item: any, index: number) => (
+            <div key={index} className="p-3 border rounded-md space-y-3">
+              <h5 className="text-sm font-medium">Item {index + 1}</h5>
+              <div className="space-y-2">
+                <Label>Title</Label>
+                <Input
+                  value={item.title || ""}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}])];
+                    items[index] = { ...items[index], title: e.target.value };
+                    onChange({ ...value, items });
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea
+                  value={item.description || ""}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}])];
+                    items[index] = { ...items[index], description: e.target.value };
+                    onChange({ ...value, items });
+                  }}
+                  rows={2}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Image URL</Label>
+                <Input
+                  value={item.image || ""}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}])];
+                    items[index] = { ...items[index], image: e.target.value };
+                    onChange({ ...value, items });
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Features (one per line)</Label>
+                <Textarea
+                  value={(item.features || []).join("\n")}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}])];
+                    items[index] = { ...items[index], features: e.target.value.split("\n").filter(Boolean) };
+                    onChange({ ...value, items });
+                  }}
+                  rows={4}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+
+    case "servicePillars":
+      return (
+        <div className="space-y-4">
+          {(value.items || [{}, {}, {}]).map((item: any, index: number) => (
+            <div key={index} className="p-3 border rounded-md space-y-3">
+              <h5 className="text-sm font-medium">Service {index + 1}</h5>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input
+                    value={item.title || ""}
+                    onChange={(e) => {
+                      const items = [...(value.items || [{}, {}, {}])];
+                      items[index] = { ...items[index], title: e.target.value };
+                      onChange({ ...value, items });
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Image URL</Label>
+                  <Input
+                    value={item.image || ""}
+                    onChange={(e) => {
+                      const items = [...(value.items || [{}, {}, {}])];
+                      items[index] = { ...items[index], image: e.target.value };
+                      onChange({ ...value, items });
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea
+                  value={item.description || ""}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}, {}])];
+                    items[index] = { ...items[index], description: e.target.value };
+                    onChange({ ...value, items });
+                  }}
+                  rows={2}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Features (one per line)</Label>
+                <Textarea
+                  value={(item.features || []).join("\n")}
+                  onChange={(e) => {
+                    const items = [...(value.items || [{}, {}, {}])];
+                    items[index] = { ...items[index], features: e.target.value.split("\n").filter(Boolean) };
+                    onChange({ ...value, items });
+                  }}
+                  rows={3}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Link Text</Label>
+                  <Input
+                    value={item.linkText || ""}
+                    onChange={(e) => {
+                      const items = [...(value.items || [{}, {}, {}])];
+                      items[index] = { ...items[index], linkText: e.target.value };
+                      onChange({ ...value, items });
+                    }}
+                    placeholder="e.g., Learn more"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Link URL</Label>
+                  <Input
+                    value={item.linkUrl || ""}
+                    onChange={(e) => {
+                      const items = [...(value.items || [{}, {}, {}])];
+                      items[index] = { ...items[index], linkUrl: e.target.value };
+                      onChange({ ...value, items });
+                    }}
+                    placeholder="e.g., /events"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const items = [...(value.items || [])];
+              items.push({});
+              onChange({ ...value, items });
+            }}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Service
+          </Button>
+        </div>
+      );
+
+    case "featureGrid":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label>Section Title (optional)</Label>
+            <Input
+              value={value.title || ""}
+              onChange={(e) => onChange({ ...value, title: e.target.value })}
+              data-testid={`input-${blockKey}-title`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Features (one per line)</Label>
+            <Textarea
+              value={(value.features || []).join("\n")}
+              onChange={(e) => onChange({ ...value, features: e.target.value.split("\n").filter(Boolean) })}
+              rows={8}
+              data-testid={`input-${blockKey}-features`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Columns</Label>
+            <Select
+              value={String(value.columns || 3)}
+              onValueChange={(v) => onChange({ ...value, columns: parseInt(v) })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="2">2 Columns</SelectItem>
+                <SelectItem value="3">3 Columns</SelectItem>
+                <SelectItem value="4">4 Columns</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      );
+
+    case "stats":
+      return (
+        <div className="space-y-4">
+          {(value.stats || [{}, {}, {}]).map((stat: any, index: number) => (
+            <div key={index} className="grid grid-cols-2 gap-3 p-3 border rounded-md">
+              <div className="space-y-2">
+                <Label>Value</Label>
+                <Input
+                  value={stat.value || ""}
+                  onChange={(e) => {
+                    const stats = [...(value.stats || [{}, {}, {}])];
+                    stats[index] = { ...stats[index], value: e.target.value };
+                    onChange({ ...value, stats });
+                  }}
+                  placeholder="e.g., 4,000"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Label</Label>
+                <Input
+                  value={stat.label || ""}
+                  onChange={(e) => {
+                    const stats = [...(value.stats || [{}, {}, {}])];
+                    stats[index] = { ...stats[index], label: e.target.value };
+                    onChange({ ...value, stats });
+                  }}
+                  placeholder="e.g., square feet"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+
+    case "imageList":
+      return (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Image URL</Label>
+              <Input
+                value={value.image || ""}
+                onChange={(e) => onChange({ ...value, image: e.target.value })}
+                data-testid={`input-${blockKey}-image`}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Image Alt Text</Label>
+              <Input
+                value={value.imageAlt || ""}
+                onChange={(e) => onChange({ ...value, imageAlt: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Section Title</Label>
+            <Input
+              value={value.title || ""}
+              onChange={(e) => onChange({ ...value, title: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>List Items (one per line)</Label>
+            <Textarea
+              value={(value.items || []).join("\n")}
+              onChange={(e) => onChange({ ...value, items: e.target.value.split("\n").filter(Boolean) })}
+              rows={6}
+              data-testid={`input-${blockKey}-items`}
+            />
+          </div>
+        </div>
+      );
+
+    case "cta":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label>Headline</Label>
+            <Input
+              value={value.headline || ""}
+              onChange={(e) => onChange({ ...value, headline: e.target.value })}
+              data-testid={`input-${blockKey}-headline`}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Subheadline</Label>
+            <Textarea
+              value={value.subheadline || ""}
+              onChange={(e) => onChange({ ...value, subheadline: e.target.value })}
+              rows={2}
+              data-testid={`input-${blockKey}-subheadline`}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Button Text</Label>
+              <Input
+                value={value.buttonText || ""}
+                onChange={(e) => onChange({ ...value, buttonText: e.target.value })}
+                data-testid={`input-${blockKey}-buttonText`}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Button Link</Label>
+              <Input
+                value={value.buttonLink || ""}
+                onChange={(e) => onChange({ ...value, buttonLink: e.target.value })}
+                placeholder="/visit"
+                data-testid={`input-${blockKey}-buttonLink`}
+              />
+            </div>
+          </div>
+        </div>
+      );
+
+    default:
+      return (
+        <p className="text-sm text-muted-foreground">
+          Block type "{blockType}" editor not implemented yet.
+        </p>
+      );
+  }
 }

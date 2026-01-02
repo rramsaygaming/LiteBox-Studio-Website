@@ -311,10 +311,11 @@ export const pages = pgTable("pages", {
   slug: varchar("slug", { length: 100 }).notNull().unique(),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
+  templateKey: varchar("template_key", { length: 50 }),
   heroImage: varchar("hero_image", { length: 500 }),
   heroHeadline: varchar("hero_headline", { length: 255 }),
   heroSubheadline: text("hero_subheadline"),
-  content: jsonb("content"),
+  content: jsonb("content").$type<PageContent>(),
   seoTitle: varchar("seo_title", { length: 255 }),
   seoDescription: text("seo_description"),
   showInHeader: boolean("show_in_header").default(false),
@@ -332,6 +333,133 @@ export const insertPageSchema = createInsertSchema(pages).omit({
 
 export type InsertPage = z.infer<typeof insertPageSchema>;
 export type Page = typeof pages.$inferSelect;
+
+// Page templates - defines available block structures for different page types
+export const pageTemplates = pgTable("page_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: varchar("key", { length: 50 }).notNull().unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  blocks: jsonb("blocks").notNull().$type<PageTemplateBlock[]>(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPageTemplateSchema = createInsertSchema(pageTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPageTemplate = z.infer<typeof insertPageTemplateSchema>;
+export type PageTemplate = typeof pageTemplates.$inferSelect;
+
+// Block type definitions for templates
+export type PageTemplateBlock = {
+  key: string;
+  type: BlockType;
+  label: string;
+  order: number;
+  required?: boolean;
+};
+
+export type BlockType = 
+  | "hero"           // Full-screen hero with image overlay
+  | "header"         // Simple heading + subtitle
+  | "heroImage"      // Large featured image
+  | "text"           // Rich text paragraphs
+  | "twoColumn"      // Two-column card layout
+  | "servicePillars" // Alternating image/text sections
+  | "featureGrid"    // Grid of features/capabilities
+  | "stats"          // Statistics row
+  | "imageList"      // Image with bullet list
+  | "cta";           // Call to action section
+
+// Block content types for each block type
+export interface HeroBlockContent {
+  image?: string;
+  headline: string;
+  subheadline?: string;
+}
+
+export interface HeaderBlockContent {
+  headline: string;
+  subheadline?: string;
+}
+
+export interface HeroImageBlockContent {
+  image: string;
+  alt?: string;
+}
+
+export interface TextBlockContent {
+  paragraphs: string[];
+}
+
+export interface TwoColumnBlockContent {
+  items: Array<{
+    title: string;
+    description: string;
+    image?: string;
+    features?: string[];
+  }>;
+}
+
+export interface ServicePillarItem {
+  title: string;
+  description: string;
+  image?: string;
+  features?: string[];
+  linkText?: string;
+  linkUrl?: string;
+}
+
+export interface ServicePillarsBlockContent {
+  items: ServicePillarItem[];
+}
+
+export interface FeatureGridBlockContent {
+  title?: string;
+  features: string[];
+  columns?: number;
+}
+
+export interface StatsBlockContent {
+  stats: Array<{
+    value: string;
+    label: string;
+  }>;
+}
+
+export interface ImageListBlockContent {
+  image: string;
+  imageAlt?: string;
+  title?: string;
+  items: string[];
+}
+
+export interface CtaBlockContent {
+  headline: string;
+  subheadline?: string;
+  buttonText: string;
+  buttonLink: string;
+}
+
+// Union type for all block content
+export type BlockContent = 
+  | HeroBlockContent
+  | HeaderBlockContent
+  | HeroImageBlockContent
+  | TextBlockContent
+  | TwoColumnBlockContent
+  | ServicePillarsBlockContent
+  | FeatureGridBlockContent
+  | StatsBlockContent
+  | ImageListBlockContent
+  | CtaBlockContent;
+
+// Page content structure stored in pages.content
+export interface PageContent {
+  blocks: Record<string, BlockContent>;
+}
 
 // Media library for uploaded images
 export const mediaLibrary = pgTable("media_library", {

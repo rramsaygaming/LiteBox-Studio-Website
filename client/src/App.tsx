@@ -7,14 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
 
-import Home from "@/pages/home";
-import Space from "@/pages/space";
-import WhatWeDo from "@/pages/what-we-do";
-import Work from "@/pages/work";
-import Visit from "@/pages/visit";
-import Events from "@/pages/services/events";
-import ContentProduction from "@/pages/services/content-production";
-import Culinary from "@/pages/services/culinary";
+import CMSPage from "@/pages/cms-page";
 import NotFound from "@/pages/not-found";
 
 import AdminLogin from "@/pages/admin/login";
@@ -53,17 +46,21 @@ function AdminProtectedRoute({ component: Component }: { component: () => JSX.El
   return <Component />;
 }
 
+function CMSPageRoute({ slug }: { slug: string }) {
+  return <CMSPage slug={slug} />;
+}
+
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/space" component={Space} />
-      <Route path="/what-we-do" component={WhatWeDo} />
-      <Route path="/events" component={Events} />
-      <Route path="/content-production" component={ContentProduction} />
-      <Route path="/culinary" component={Culinary} />
-      <Route path="/work" component={Work} />
-      <Route path="/visit" component={Visit} />
+      <Route path="/">{() => <CMSPageRoute slug="home" />}</Route>
+      <Route path="/space">{() => <CMSPageRoute slug="space" />}</Route>
+      <Route path="/what-we-do">{() => <CMSPageRoute slug="what-we-do" />}</Route>
+      <Route path="/events">{() => <CMSPageRoute slug="events" />}</Route>
+      <Route path="/content-production">{() => <CMSPageRoute slug="content-production" />}</Route>
+      <Route path="/culinary">{() => <CMSPageRoute slug="culinary" />}</Route>
+      <Route path="/work">{() => <CMSPageRoute slug="work" />}</Route>
+      <Route path="/visit">{() => <CMSPageRoute slug="visit" />}</Route>
 
       <Route path="/admin/login" component={AdminLogin} />
       <Route path="/admin">
