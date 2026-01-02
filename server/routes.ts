@@ -99,11 +99,42 @@ export async function registerRoutes(
   // ----- LEADS ----- (accessible by all admin roles)
   app.get("/api/leads", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
     try {
-      const leads = await storage.getLeads();
+      const filters: any = {};
+      if (req.query.stage) filters.stage = req.query.stage as string;
+      if (req.query.score) filters.score = req.query.score as string;
+      if (req.query.assignedTo) filters.assignedTo = req.query.assignedTo as string;
+      if (req.query.source) filters.source = req.query.source as string;
+      if (req.query.search) filters.search = req.query.search as string;
+      if (req.query.overdue === 'true') filters.overdue = true;
+      if (req.query.newToday === 'true') filters.newToday = true;
+      
+      const leads = await storage.getLeads(Object.keys(filters).length > 0 ? filters : undefined);
       res.json(leads);
     } catch (error) {
       console.error("Error fetching leads:", error);
       res.status(500).json({ message: "Failed to fetch leads" });
+    }
+  });
+  
+  // Get leads grouped by pipeline stage for Kanban view
+  app.get("/api/leads/pipeline/grouped", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
+    try {
+      const grouped = await storage.getLeadsByStage();
+      res.json(grouped);
+    } catch (error) {
+      console.error("Error fetching pipeline:", error);
+      res.status(500).json({ message: "Failed to fetch pipeline" });
+    }
+  });
+  
+  // Get overdue leads
+  app.get("/api/leads/filter/overdue", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
+    try {
+      const leads = await storage.getOverdueLeads();
+      res.json(leads);
+    } catch (error) {
+      console.error("Error fetching overdue leads:", error);
+      res.status(500).json({ message: "Failed to fetch overdue leads" });
     }
   });
 
@@ -119,14 +150,51 @@ export async function registerRoutes(
       res.status(500).json({ message: "Failed to fetch lead" });
     }
   });
+  
+  // Get lead activities/timeline
+  app.get("/api/leads/:id/activities", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
+    try {
+      const activities = await storage.getLeadActivities(req.params.id);
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching lead activities:", error);
+      res.status(500).json({ message: "Failed to fetch lead activities" });
+    }
+  });
+  
+  // Create lead activity (note, call, etc.)
+  app.post("/api/leads/:id/activities", isAuthenticated, requireRole("admin", "manager", "staff"), async (req: AuthenticatedRequest, res) => {
+    try {
+      const { type, description } = req.body;
+      if (!type || !description) {
+        return res.status(400).json({ message: "Type and description are required" });
+      }
+      
+      const activity = await storage.createLeadActivity({
+        leadId: req.params.id,
+        type,
+        description,
+        createdBy: req.adminUser?.name || req.adminUser?.email,
+      });
+      res.status(201).json(activity);
+    } catch (error) {
+      console.error("Error creating lead activity:", error);
+      res.status(500).json({ message: "Failed to create lead activity" });
+    }
+  });
 
-  app.patch("/api/leads/:id", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
+  app.patch("/api/leads/:id", isAuthenticated, requireRole("admin", "manager", "staff"), async (req: AuthenticatedRequest, res) => {
     try {
       // Whitelist allowed fields to prevent overwriting protected columns
       const allowedFields = [
         "stage",
         "notes",
         "assignedTo",
+        "score",
+        "nextAction",
+        "nextActionAt",
+        "boardOrder",
+        "estimatedValue",
       ];
       const updateData: Record<string, any> = {};
       for (const field of allowedFields) {
@@ -135,14 +203,62 @@ export async function registerRoutes(
         }
       }
 
+      // Get old lead for activity tracking
+      const oldLead = await storage.getLead(req.params.id);
+      
       const lead = await storage.updateLead(req.params.id, updateData);
       if (!lead) {
         return res.status(404).json({ message: "Lead not found" });
       }
+      
+      // Track stage changes as activities
+      if (oldLead && updateData.stage && oldLead.stage !== updateData.stage) {
+        await storage.createLeadActivity({
+          leadId: req.params.id,
+          type: "stage_change",
+          description: `Stage changed from "${oldLead.stage}" to "${updateData.stage}"`,
+          createdBy: req.adminUser?.name || req.adminUser?.email,
+        });
+      }
+      
+      // Track assignment changes
+      if (oldLead && updateData.assignedTo && oldLead.assignedTo !== updateData.assignedTo) {
+        await storage.createLeadActivity({
+          leadId: req.params.id,
+          type: "assignment",
+          description: `Lead assigned to "${updateData.assignedTo}"`,
+          createdBy: req.adminUser?.name || req.adminUser?.email,
+        });
+      }
+      
       res.json(lead);
     } catch (error) {
       console.error("Error updating lead:", error);
       res.status(500).json({ message: "Failed to update lead" });
+    }
+  });
+  
+  // Bulk update leads
+  app.patch("/api/leads/bulk/update", isAuthenticated, requireRole("admin", "manager"), async (req: AuthenticatedRequest, res) => {
+    try {
+      const { ids, updates } = req.body;
+      if (!ids || !Array.isArray(ids) || ids.length === 0) {
+        return res.status(400).json({ message: "Lead IDs array is required" });
+      }
+      
+      const allowedFields = ["stage", "assignedTo", "score"];
+      const updateData: Record<string, any> = {};
+      for (const field of allowedFields) {
+        if (updates[field] !== undefined) {
+          updateData[field] = updates[field];
+        }
+      }
+      
+      const count = await storage.updateLeadsBulk(ids, updateData);
+      res.json({ updated: count });
+    } catch (error) {
+      console.error("Error bulk updating leads:", error);
+      res.status(500).json({ message: "Failed to bulk update leads" });
     }
   });
 
@@ -625,6 +741,85 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting admin user:", error);
       res.status(500).json({ message: "Failed to delete admin user" });
+    }
+  });
+  
+  // ----- DASHBOARD STATS ----- (all admin roles)
+  app.get("/api/dashboard/stats", isAuthenticated, requireRole("admin", "manager", "staff"), async (req, res) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+  
+  // ----- CAMPAIGNS ----- (manager+ only)
+  app.get("/api/campaigns", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
+    try {
+      const campaigns = await storage.getCampaigns();
+      res.json(campaigns);
+    } catch (error) {
+      console.error("Error fetching campaigns:", error);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+  
+  app.post("/api/campaigns", isAuthenticated, requireRole("admin", "manager"), async (req: AuthenticatedRequest, res) => {
+    try {
+      const { name, source, medium, campaign, content, term, targetUrl } = req.body;
+      if (!name || !source || !medium || !campaign || !targetUrl) {
+        return res.status(400).json({ message: "Name, source, medium, campaign, and target URL are required" });
+      }
+      
+      const newCampaign = await storage.createCampaign({
+        name,
+        source,
+        medium,
+        campaign,
+        content: content || null,
+        term: term || null,
+        targetUrl,
+        createdBy: req.adminUser?.name || req.adminUser?.email || null,
+      });
+      res.status(201).json(newCampaign);
+    } catch (error) {
+      console.error("Error creating campaign:", error);
+      res.status(500).json({ message: "Failed to create campaign" });
+    }
+  });
+  
+  app.delete("/api/campaigns/:id", isAuthenticated, requireRole("admin", "manager"), async (req, res) => {
+    try {
+      await storage.deleteCampaign(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting campaign:", error);
+      res.status(500).json({ message: "Failed to delete campaign" });
+    }
+  });
+  
+  // Track campaign click (public endpoint)
+  app.get("/api/campaigns/:id/click", async (req, res) => {
+    try {
+      await storage.incrementCampaignClicks(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error tracking campaign click:", error);
+      res.status(500).json({ message: "Failed to track click" });
+    }
+  });
+  
+  // ----- AUDIT LOGS ----- (admin only)
+  app.get("/api/audit-logs", isAuthenticated, requireRole("admin"), async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
+      const logs = await storage.getAuditLogs(limit);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching audit logs:", error);
+      res.status(500).json({ message: "Failed to fetch audit logs" });
     }
   });
 
