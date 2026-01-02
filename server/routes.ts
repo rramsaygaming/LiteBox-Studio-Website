@@ -884,6 +884,135 @@ Respond in JSON format:
       res.status(500).json({ message: "Failed to fetch audit logs" });
     }
   });
+  
+  // ----- PAGES (CMS) ----- (manager+ can manage)
+  app.get("/api/pages", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      const pages = await storage.getPages();
+      res.json(pages);
+    } catch (error) {
+      console.error("Error fetching pages:", error);
+      res.status(500).json({ message: "Failed to fetch pages" });
+    }
+  });
+  
+  app.get("/api/pages/:id", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      const page = await storage.getPage(req.params.id);
+      if (!page) {
+        return res.status(404).json({ message: "Page not found" });
+      }
+      res.json(page);
+    } catch (error) {
+      console.error("Error fetching page:", error);
+      res.status(500).json({ message: "Failed to fetch page" });
+    }
+  });
+  
+  app.post("/api/pages", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const page = await storage.createPage({
+        ...req.body,
+        updatedBy: authReq.adminUser?.id,
+      });
+      res.status(201).json(page);
+    } catch (error) {
+      console.error("Error creating page:", error);
+      res.status(500).json({ message: "Failed to create page" });
+    }
+  });
+  
+  app.patch("/api/pages/:id", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const page = await storage.updatePage(req.params.id, {
+        ...req.body,
+        updatedBy: authReq.adminUser?.id,
+      });
+      if (!page) {
+        return res.status(404).json({ message: "Page not found" });
+      }
+      res.json(page);
+    } catch (error) {
+      console.error("Error updating page:", error);
+      res.status(500).json({ message: "Failed to update page" });
+    }
+  });
+  
+  app.delete("/api/pages/:id", isAuthenticated, requireRole("admin"), async (req, res) => {
+    try {
+      await storage.deletePage(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting page:", error);
+      res.status(500).json({ message: "Failed to delete page" });
+    }
+  });
+  
+  // Public page by slug (for frontend rendering)
+  app.get("/api/public/pages/:slug", async (req, res) => {
+    try {
+      const page = await storage.getPageBySlug(req.params.slug);
+      if (!page || !page.published) {
+        return res.status(404).json({ message: "Page not found" });
+      }
+      res.json(page);
+    } catch (error) {
+      console.error("Error fetching page:", error);
+      res.status(500).json({ message: "Failed to fetch page" });
+    }
+  });
+  
+  // Navigation pages for public header/footer
+  app.get("/api/public/navigation", async (req, res) => {
+    try {
+      const allPages = await storage.getPages();
+      const publishedPages = allPages.filter(p => p.published);
+      res.json({
+        header: publishedPages.filter(p => p.showInHeader).sort((a, b) => (a.navOrder || 0) - (b.navOrder || 0)),
+        footer: publishedPages.filter(p => p.showInFooter).sort((a, b) => (a.navOrder || 0) - (b.navOrder || 0)),
+      });
+    } catch (error) {
+      console.error("Error fetching navigation:", error);
+      res.status(500).json({ message: "Failed to fetch navigation" });
+    }
+  });
+  
+  // ----- MEDIA LIBRARY ----- (manager+ can manage)
+  app.get("/api/media", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      const media = await storage.getMedia();
+      res.json(media);
+    } catch (error) {
+      console.error("Error fetching media:", error);
+      res.status(500).json({ message: "Failed to fetch media" });
+    }
+  });
+  
+  app.post("/api/media", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const media = await storage.createMedia({
+        ...req.body,
+        uploadedBy: authReq.adminUser?.id,
+      });
+      res.status(201).json(media);
+    } catch (error) {
+      console.error("Error creating media:", error);
+      res.status(500).json({ message: "Failed to create media" });
+    }
+  });
+  
+  app.delete("/api/media/:id", isAuthenticated, requireRole("manager"), async (req, res) => {
+    try {
+      await storage.deleteMedia(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting media:", error);
+      res.status(500).json({ message: "Failed to delete media" });
+    }
+  });
 
   return httpServer;
 }
