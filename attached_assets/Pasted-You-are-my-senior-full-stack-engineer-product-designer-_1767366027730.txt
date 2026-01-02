@@ -1,0 +1,325 @@
+You are my senior full-stack engineer + product designer. Improve the Admin Dashboard for “The LiteBox” website so it’s not just a pretty UI, but a lead-generating operating system for my studio. The current admin has these pages: Dashboard, Leads, Content, Analytics, Team Access (see screenshots). Keep the dark aesthetic, but redesign for clarity, speed, and staff usability.
+
+1) Core Goal
+
+Turn the admin into a system that:
+
+Captures leads from the website + social campaigns
+
+Tracks them through a simple pipeline
+
+Prompts staff to follow up (tasks + reminders)
+
+Shows what marketing is working (source attribution)
+
+Lets staff publish content with SEO that improves discovery
+
+2) Problems to Fix (assume these are current weaknesses)
+
+Admin looks clean but doesn’t clearly explain “what to do next” for leads.
+
+No clear follow-up workflow (notes, tasks, next action, reminders).
+
+Analytics feels “static” and not tied to decisions.
+
+SEO isn’t clearly managed inside admin.
+
+No way to connect social accounts / track social lead sources reliably.
+
+Staff are not experts → admin must be “simple mode” by default.
+
+3) Must-Have Admin Features
+A) Leads (make this the heart of the system)
+
+Upgrade Leads into a mini CRM:
+
+Lead record fields
+
+Name, email, phone (optional)
+
+Company
+
+Inquiry Type (Studio A / Studio B / Corporate Broadcast / Not Sure / Custom)
+
+Stage (New, Contacted, Walkthrough Scheduled, Proposal Sent, Won, Lost)
+
+Source (Direct, Website, Instagram, Facebook, TikTok, LinkedIn, YouTube, Google Search, Referral, Email)
+
+Campaign + UTM tracking (utm_source, utm_medium, utm_campaign, utm_content, utm_term)
+
+Lead score (simple: Hot/Warm/Cold or numeric)
+
+Owner (assigned staff member)
+
+Next action + next action date
+
+Notes + timeline activity log
+
+Attachments (proposal PDF, call notes, etc.)
+
+“Last contacted” + “follow-up overdue” indicators
+
+Lead workflow UX
+
+Table view (like current) but add:
+
+Quick filters: “My Leads”, “Overdue”, “New Today”, “Hot”
+
+Bulk actions: assign owner, change stage, export
+
+One-click “Add note”, “Set next action”
+
+Lead detail drawer/page:
+
+Timeline: created → updates → emails logged (if enabled)
+
+Buttons: “Email lead”, “Schedule walkthrough”, “Mark contacted”, “Generate proposal draft”
+
+Add a Kanban Pipeline View (toggle): drag leads between stages.
+
+Lead capture
+
+Ensure website forms post into this system.
+
+Add spam protection (honeypot + rate limit; optional reCAPTCHA).
+
+Auto-enrich:
+
+If email domain matches business → suggest company name.
+
+If city/state available → store.
+
+Notifications
+
+Email + in-app notifications for:
+
+New lead assigned
+
+Follow-up overdue
+
+Walkthrough scheduled for today
+
+B) Dashboard (make it action-based, not vanity metrics)
+
+Replace “Overview” with:
+
+“Today’s Actions” panel (Overdue follow-ups, Walkthroughs today, New unassigned leads)
+
+“Pipeline Health” (counts + conversion by stage)
+
+“Top Sources” (past 7/30/90 days)
+
+“What’s Working” suggestions:
+
+Example: “Instagram campaign ‘StudioTourJan’ generated 6 leads, 2 walkthroughs.”
+
+C) Analytics (tie directly to lead gen + SEO)
+
+Analytics page should show:
+
+Leads over time
+
+Leads by source (with UTM drilldown)
+
+Leads by inquiry type
+
+Conversion rate by source and by inquiry type
+
+Time-to-contact and time-to-close
+
+Export CSV (keep)
+
+Date range selector (keep, make consistent across admin)
+
+Instrumentation
+
+Implement event tracking for:
+
+Form submitted
+
+Booked walkthrough
+
+Click-to-call / click-to-email
+
+Support GA4 + Meta Pixel + TikTok Pixel configuration.
+
+D) Content Management (SEO built into content creation)
+
+Keep Case Studies / Testimonials / FAQs but upgrade so each item has:
+
+Slug (auto-generated, editable)
+
+Meta title, meta description, social share image
+
+Canonical URL (optional)
+
+Indexing toggle (index/noindex)
+
+OpenGraph + Twitter Card preview (live preview in admin)
+
+Keyword helper fields: primary keyword, location keyword, related terms
+
+Published status + scheduling
+
+Internal links helper (suggest linking between related posts/pages)
+
+Add a “SEO Checklist” per content item:
+
+Title length guideline
+
+Description length guideline
+
+Has one primary keyword
+
+Contains Hartford/CT location where relevant
+
+Has OG image
+
+Has internal link(s)
+
+E) Settings / Integrations (new section)
+
+Add a new nav item: Settings (or “Marketing”).
+Inside it, create simple “connectors”:
+
+SEO / Search
+
+Google Analytics 4 measurement ID
+
+Google Search Console verification (show instructions + store verification meta tag)
+
+Sitemap status + regenerate button
+
+Robots.txt editor (simple toggles, not raw text unless “Advanced mode”)
+
+Global default meta title/description templates (like: “{PageTitle} | LiteBox Studio Hartford CT”)
+
+Social + Lead Attribution
+I need a practical solution that doesn’t require building a full social platform:
+
+Option 1 (recommended): “Social Lead Tracking” using UTM link builder
+
+Admin generates trackable links for Instagram bio, TikTok, LinkedIn, YouTube descriptions
+
+Save/link to a campaign
+
+Copy button + QR code option
+
+Option 2: Webhooks/Zapier integration
+
+Provide a webhook URL per source so lead forms from IG/FB Lead Ads can post into my CRM
+
+Map fields (name/email/phone/source/campaign)
+
+Option 3 (advanced): OAuth connections (Meta/Google)
+
+Only implement if feasible; otherwise provide a placeholder and clear architecture.
+
+Email + Follow-up
+
+SMTP settings or email provider integration (Resend/SendGrid)
+
+Email templates (New lead response, Walkthrough confirmation, Proposal follow-up)
+
+Log outbound emails to the lead timeline
+
+F) Team Access (already exists, improve)
+
+Keep roles: Admin / Manager / Staff
+Add:
+
+“Lead ownership” permissions (Staff can only edit assigned leads unless allowed)
+
+Activity log (who changed what)
+
+Invite user flow with email invite + password setup
+
+4) UX Rules (important)
+
+Default to Simple Mode:
+
+Less clutter, guided actions, tooltips
+
+Add “Advanced” toggle for power users (shows UTMs, SEO fields, raw meta, etc.)
+
+Add empty states with clear calls to action (“No campaigns yet → create one”)
+
+Keep design consistent with current: dark, clean, tan accent, soft cards.
+
+5) Technical Requirements
+
+Use a standard, reliable stack:
+
+React/Next.js (or existing framework in repo)
+
+Database: Postgres with Prisma (or existing ORM)
+
+Auth: secure login, session-based, role-based access
+
+Input validation (zod)
+
+API routes with clear separation (services layer)
+
+Server-side pagination + search for leads
+
+Audit logging table
+
+Rate limiting on public forms
+
+Environment variables for keys
+
+6) Data Model (minimum tables)
+
+users (id, name, email, role, passwordHash, createdAt)
+
+leads (id, name, email, phone, company, type, stage, source, ownerId, score, nextAction, nextActionAt, lastContactedAt, createdAt)
+
+lead_events (id, leadId, type, payload, createdAt, userId nullable)
+
+campaigns (id, name, source, medium, campaign, content, term, createdAt)
+
+content_items (id, type, title, slug, body, status, publishedAt, seoMetaTitle, seoMetaDescription, ogImage, canonical, noIndex, keywords, createdAt)
+
+settings (key, value) for GA4, pixels, default SEO templates, etc.
+
+7) Deliverables
+
+Updated admin UI with new pages/toggles
+
+Updated database schema + migrations
+
+Updated API endpoints
+
+Implemented lead capture endpoints for website forms
+
+“Marketing/Settings” section implemented (UTM builder + analytics IDs)
+
+Seed data for demo
+
+A short ADMIN USER GUIDE inside the repo (markdown) written for non-experts:
+
+“How to add a lead”
+
+“How to follow up”
+
+“How to create a campaign link”
+
+“How to publish SEO-friendly content”
+
+8) Acceptance Tests (must pass)
+
+Staff can log in, see only what they’re allowed to.
+
+New lead from website appears instantly with correct source/UTM.
+
+Lead can be assigned, moved stages, and set next action.
+
+Overdue follow-ups appear on dashboard.
+
+Content creation shows SEO preview and outputs proper meta tags on public pages.
+
+UTM builder generates links and ties leads back to campaigns.
+
+Analytics shows correct counts by date range.
+
+Now implement these improvements directly in my Replit project, keeping existing routes/components where possible, refactoring cleanly, and ensuring the UI remains consistent with the screenshots.

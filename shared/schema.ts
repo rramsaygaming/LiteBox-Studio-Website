@@ -35,19 +35,32 @@ export const leads = pgTable("leads", {
   company: varchar("company", { length: 255 }),
   email: varchar("email", { length: 255 }).notNull(),
   phone: varchar("phone", { length: 50 }),
-  inquiryType: varchar("inquiry_type", { enum: ["broadcast", "studio_a", "studio_b", "not_sure"] }).notNull(),
+  inquiryType: varchar("inquiry_type", { enum: ["broadcast", "studio_a", "studio_b", "culinary", "not_sure", "custom"] }).notNull(),
   desiredDates: text("desired_dates"),
   estimatedScale: varchar("estimated_scale", { length: 255 }),
   priorities: text("priorities").array(),
   message: text("message"),
-  source: varchar("source", { length: 255 }),
+  // Source attribution
+  source: varchar("source", { enum: ["direct", "website", "instagram", "facebook", "tiktok", "linkedin", "youtube", "google", "referral", "email", "other"] }),
   utmSource: varchar("utm_source", { length: 255 }),
   utmMedium: varchar("utm_medium", { length: 255 }),
   utmCampaign: varchar("utm_campaign", { length: 255 }),
+  utmContent: varchar("utm_content", { length: 255 }),
+  utmTerm: varchar("utm_term", { length: 255 }),
   referrer: varchar("referrer", { length: 500 }),
+  // Pipeline management
   stage: varchar("stage", { enum: ["new", "contacted", "walkthrough_scheduled", "proposal_sent", "won", "lost"] }).notNull().default("new"),
+  score: varchar("score", { enum: ["hot", "warm", "cold"] }).default("warm"),
   assignedTo: varchar("assigned_to"),
+  // Follow-up tracking
+  nextAction: text("next_action"),
+  nextActionAt: timestamp("next_action_at"),
+  lastContactedAt: timestamp("last_contacted_at"),
+  // Content
   notes: text("notes"),
+  // Kanban ordering
+  boardOrder: integer("board_order").default(0),
+  // Timestamps
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -226,3 +239,68 @@ export const insertFaqSchema = createInsertSchema(faqs).omit({
 
 export type InsertFaq = z.infer<typeof insertFaqSchema>;
 export type Faq = typeof faqs.$inferSelect;
+
+// Campaigns for UTM link tracking
+export const campaigns = pgTable("campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  source: varchar("source", { enum: ["instagram", "facebook", "tiktok", "linkedin", "youtube", "google", "email", "other"] }).notNull(),
+  medium: varchar("medium", { length: 100 }).notNull(),
+  campaign: varchar("campaign", { length: 255 }).notNull(),
+  content: varchar("content", { length: 255 }),
+  term: varchar("term", { length: 255 }),
+  targetUrl: varchar("target_url", { length: 1000 }).notNull(),
+  shortCode: varchar("short_code", { length: 50 }),
+  active: boolean("active").default(true),
+  clicks: integer("clicks").default(0),
+  leads: integer("leads").default(0),
+  createdBy: varchar("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertCampaignSchema = createInsertSchema(campaigns).omit({
+  id: true,
+  createdAt: true,
+  clicks: true,
+  leads: true,
+});
+
+export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
+export type Campaign = typeof campaigns.$inferSelect;
+
+// Settings for integrations and site config
+export const settings = pgTable("settings", {
+  key: varchar("key", { length: 100 }).primaryKey(),
+  value: text("value"),
+  category: varchar("category", { length: 50 }),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: varchar("updated_by"),
+});
+
+export const insertSettingSchema = createInsertSchema(settings).omit({
+  updatedAt: true,
+});
+
+export type InsertSetting = z.infer<typeof insertSettingSchema>;
+export type Setting = typeof settings.$inferSelect;
+
+// Audit log for tracking admin actions
+export const auditLogs = pgTable("audit_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  userName: varchar("user_name", { length: 255 }),
+  action: varchar("action", { length: 100 }).notNull(),
+  entityType: varchar("entity_type", { length: 50 }),
+  entityId: varchar("entity_id"),
+  details: jsonb("details"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type AuditLog = typeof auditLogs.$inferSelect;

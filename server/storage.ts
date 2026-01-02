@@ -9,6 +9,9 @@ import {
   faqs,
   leadActivities,
   adminUsers,
+  campaigns,
+  settings,
+  auditLogs,
   type Lead,
   type InsertLead,
   type Contact,
@@ -25,17 +28,51 @@ import {
   type InsertAnalyticsEvent,
   type Faq,
   type InsertFaq,
+  type Campaign,
+  type InsertCampaign,
+  type Setting,
+  type InsertSetting,
+  type AuditLog,
+  type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, ilike, or, sql } from "drizzle-orm";
+import { eq, desc, and, ilike, or, sql, gte, lte, isNull, asc } from "drizzle-orm";
+
+// Lead activity type for timeline
+export interface LeadActivity {
+  id: string;
+  leadId: string;
+  type: "note" | "email" | "call" | "meeting" | "stage_change" | "assignment";
+  description: string;
+  createdBy: string | null;
+  createdAt: Date | null;
+}
+
+export interface LeadFilters {
+  stage?: string;
+  score?: string;
+  assignedTo?: string;
+  source?: string;
+  search?: string;
+  overdue?: boolean;
+  newToday?: boolean;
+}
 
 export interface IStorage {
   // Leads
-  getLeads(): Promise<Lead[]>;
+  getLeads(filters?: LeadFilters): Promise<Lead[]>;
+  getLeadsByStage(): Promise<Record<string, Lead[]>>;
   getLead(id: string): Promise<Lead | undefined>;
   createLead(lead: InsertLead): Promise<Lead>;
   updateLead(id: string, data: Partial<Lead>): Promise<Lead | undefined>;
+  updateLeadsBulk(ids: string[], data: Partial<Lead>): Promise<number>;
   deleteLead(id: string): Promise<boolean>;
+  getOverdueLeads(): Promise<Lead[]>;
+  getLeadsCreatedToday(): Promise<Lead[]>;
+  
+  // Lead Activities
+  getLeadActivities(leadId: string): Promise<LeadActivity[]>;
+  createLeadActivity(activity: { leadId: string; type: LeadActivity["type"]; description: string; createdBy?: string }): Promise<LeadActivity>;
 
   // Contacts
   getContacts(): Promise<Contact[]>;
@@ -83,12 +120,96 @@ export interface IStorage {
   createFaq(faq: InsertFaq): Promise<Faq>;
   updateFaq(id: string, data: Partial<Faq>): Promise<Faq | undefined>;
   deleteFaq(id: string): Promise<boolean>;
+  
+  // Campaigns
+  getCampaigns(): Promise<Campaign[]>;
+  getCampaign(id: string): Promise<Campaign | undefined>;
+  createCampaign(campaign: InsertCampaign): Promise<Campaign>;
+  updateCampaign(id: string, data: Partial<Campaign>): Promise<Campaign | undefined>;
+  deleteCampaign(id: string): Promise<boolean>;
+  incrementCampaignClicks(id: string): Promise<void>;
+  
+  // Settings
+  getSetting(key: string): Promise<Setting | undefined>;
+  getSettingsByCategory(category: string): Promise<Setting[]>;
+  upsertSetting(setting: InsertSetting): Promise<Setting>;
+  
+  // Audit Logs
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(limit?: number): Promise<AuditLog[]>;
+  getAuditLogsForEntity(entityType: string, entityId: string): Promise<AuditLog[]>;
+  
+  // Dashboard Stats
+  getDashboardStats(): Promise<{
+    totalLeads: number;
+    newLeadsToday: number;
+    overdueFollowUps: number;
+    walkthroughsToday: number;
+    pipelineByStage: Record<string, number>;
+    topSources: Array<{ source: string; count: number }>;
+    conversionRate: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
   // Leads
-  async getLeads(): Promise<Lead[]> {
+  async getLeads(filters?: LeadFilters): Promise<Lead[]> {
+    let query = db.select().from(leads);
+    const conditions = [];
+    
+    if (filters?.stage && filters.stage !== 'all') {
+      conditions.push(eq(leads.stage, filters.stage as any));
+    }
+    if (filters?.score && filters.score !== 'all') {
+      conditions.push(eq(leads.score, filters.score as any));
+    }
+    if (filters?.assignedTo) {
+      conditions.push(eq(leads.assignedTo, filters.assignedTo));
+    }
+    if (filters?.source && filters.source !== 'all') {
+      conditions.push(eq(leads.source, filters.source as any));
+    }
+    if (filters?.search) {
+      conditions.push(
+        or(
+          ilike(leads.name, `%${filters.search}%`),
+          ilike(leads.email, `%${filters.search}%`),
+          ilike(leads.company, `%${filters.search}%`)
+        )
+      );
+    }
+    if (filters?.overdue) {
+      const now = new Date();
+      conditions.push(lte(leads.nextActionAt, now));
+    }
+    if (filters?.newToday) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      conditions.push(gte(leads.createdAt, today));
+    }
+    
+    if (conditions.length > 0) {
+      return db.select().from(leads).where(and(...conditions)).orderBy(desc(leads.createdAt));
+    }
     return db.select().from(leads).orderBy(desc(leads.createdAt));
+  }
+  
+  async getLeadsByStage(): Promise<Record<string, Lead[]>> {
+    const allLeads = await db.select().from(leads).orderBy(asc(leads.boardOrder), desc(leads.createdAt));
+    const grouped: Record<string, Lead[]> = {
+      new: [],
+      contacted: [],
+      walkthrough_scheduled: [],
+      proposal_sent: [],
+      won: [],
+      lost: [],
+    };
+    for (const lead of allLeads) {
+      if (grouped[lead.stage]) {
+        grouped[lead.stage].push(lead);
+      }
+    }
+    return grouped;
   }
 
   async getLead(id: string): Promise<Lead | undefined> {
@@ -109,10 +230,55 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return updated;
   }
+  
+  async updateLeadsBulk(ids: string[], data: Partial<Lead>): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db
+      .update(leads)
+      .set({ ...data, updatedAt: new Date() })
+      .where(sql`${leads.id} = ANY(ARRAY[${sql.join(ids.map(id => sql`${id}`), sql`, `)}]::varchar[])`);
+    return ids.length;
+  }
 
   async deleteLead(id: string): Promise<boolean> {
-    const result = await db.delete(leads).where(eq(leads.id, id));
+    await db.delete(leads).where(eq(leads.id, id));
     return true;
+  }
+  
+  async getOverdueLeads(): Promise<Lead[]> {
+    const now = new Date();
+    return db.select().from(leads)
+      .where(and(
+        lte(leads.nextActionAt, now),
+        sql`${leads.stage} NOT IN ('won', 'lost')`
+      ))
+      .orderBy(asc(leads.nextActionAt));
+  }
+  
+  async getLeadsCreatedToday(): Promise<Lead[]> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return db.select().from(leads)
+      .where(gte(leads.createdAt, today))
+      .orderBy(desc(leads.createdAt));
+  }
+  
+  // Lead Activities
+  async getLeadActivities(leadId: string): Promise<LeadActivity[]> {
+    const activities = await db.select().from(leadActivities)
+      .where(eq(leadActivities.leadId, leadId))
+      .orderBy(desc(leadActivities.createdAt));
+    return activities as LeadActivity[];
+  }
+  
+  async createLeadActivity(activity: { leadId: string; type: LeadActivity["type"]; description: string; createdBy?: string }): Promise<LeadActivity> {
+    const [newActivity] = await db.insert(leadActivities).values({
+      leadId: activity.leadId,
+      type: activity.type,
+      description: activity.description,
+      createdBy: activity.createdBy || null,
+    }).returning();
+    return newActivity as LeadActivity;
   }
 
   // Contacts
@@ -344,6 +510,162 @@ export class DatabaseStorage implements IStorage {
   async deleteFaq(id: string): Promise<boolean> {
     await db.delete(faqs).where(eq(faqs.id, id));
     return true;
+  }
+  
+  // Campaigns
+  async getCampaigns(): Promise<Campaign[]> {
+    return db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+  }
+  
+  async getCampaign(id: string): Promise<Campaign | undefined> {
+    const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, id));
+    return campaign;
+  }
+  
+  async createCampaign(campaign: InsertCampaign): Promise<Campaign> {
+    const [newCampaign] = await db.insert(campaigns).values(campaign).returning();
+    return newCampaign;
+  }
+  
+  async updateCampaign(id: string, data: Partial<Campaign>): Promise<Campaign | undefined> {
+    const [updated] = await db
+      .update(campaigns)
+      .set(data)
+      .where(eq(campaigns.id, id))
+      .returning();
+    return updated;
+  }
+  
+  async deleteCampaign(id: string): Promise<boolean> {
+    await db.delete(campaigns).where(eq(campaigns.id, id));
+    return true;
+  }
+  
+  async incrementCampaignClicks(id: string): Promise<void> {
+    await db.update(campaigns)
+      .set({ clicks: sql`${campaigns.clicks} + 1` })
+      .where(eq(campaigns.id, id));
+  }
+  
+  // Settings
+  async getSetting(key: string): Promise<Setting | undefined> {
+    const [setting] = await db.select().from(settings).where(eq(settings.key, key));
+    return setting;
+  }
+  
+  async getSettingsByCategory(category: string): Promise<Setting[]> {
+    return db.select().from(settings).where(eq(settings.category, category));
+  }
+  
+  async upsertSetting(setting: InsertSetting): Promise<Setting> {
+    const [result] = await db.insert(settings).values(setting)
+      .onConflictDoUpdate({
+        target: settings.key,
+        set: { value: setting.value, category: setting.category, updatedAt: new Date(), updatedBy: setting.updatedBy },
+      })
+      .returning();
+    return result;
+  }
+  
+  // Audit Logs
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const [newLog] = await db.insert(auditLogs).values(log).returning();
+    return newLog;
+  }
+  
+  async getAuditLogs(limit: number = 100): Promise<AuditLog[]> {
+    return db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
+  }
+  
+  async getAuditLogsForEntity(entityType: string, entityId: string): Promise<AuditLog[]> {
+    return db.select().from(auditLogs)
+      .where(and(
+        eq(auditLogs.entityType, entityType),
+        eq(auditLogs.entityId, entityId)
+      ))
+      .orderBy(desc(auditLogs.createdAt));
+  }
+  
+  // Dashboard Stats
+  async getDashboardStats(): Promise<{
+    totalLeads: number;
+    newLeadsToday: number;
+    overdueFollowUps: number;
+    walkthroughsToday: number;
+    pipelineByStage: Record<string, number>;
+    topSources: Array<{ source: string; count: number }>;
+    conversionRate: number;
+  }> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const now = new Date();
+    
+    // Get all leads for calculations
+    const allLeads = await db.select().from(leads);
+    
+    // Total leads
+    const totalLeads = allLeads.length;
+    
+    // New leads today
+    const newLeadsToday = allLeads.filter(l => 
+      l.createdAt && new Date(l.createdAt) >= today
+    ).length;
+    
+    // Overdue follow-ups
+    const overdueFollowUps = allLeads.filter(l => 
+      l.nextActionAt && 
+      new Date(l.nextActionAt) < now && 
+      l.stage !== 'won' && 
+      l.stage !== 'lost'
+    ).length;
+    
+    // Walkthroughs scheduled for today
+    const walkthroughsToday = allLeads.filter(l =>
+      l.stage === 'walkthrough_scheduled' &&
+      l.nextActionAt &&
+      new Date(l.nextActionAt).toDateString() === today.toDateString()
+    ).length;
+    
+    // Pipeline by stage
+    const pipelineByStage: Record<string, number> = {
+      new: 0,
+      contacted: 0,
+      walkthrough_scheduled: 0,
+      proposal_sent: 0,
+      won: 0,
+      lost: 0,
+    };
+    for (const lead of allLeads) {
+      if (pipelineByStage[lead.stage] !== undefined) {
+        pipelineByStage[lead.stage]++;
+      }
+    }
+    
+    // Top sources
+    const sourceCounts: Record<string, number> = {};
+    for (const lead of allLeads) {
+      const source = lead.source || 'unknown';
+      sourceCounts[source] = (sourceCounts[source] || 0) + 1;
+    }
+    const topSources = Object.entries(sourceCounts)
+      .map(([source, count]) => ({ source, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    
+    // Conversion rate (won / (won + lost))
+    const won = pipelineByStage.won;
+    const lost = pipelineByStage.lost;
+    const conversionRate = (won + lost) > 0 ? (won / (won + lost)) * 100 : 0;
+    
+    return {
+      totalLeads,
+      newLeadsToday,
+      overdueFollowUps,
+      walkthroughsToday,
+      pipelineByStage,
+      topSources,
+      conversionRate,
+    };
   }
 }
 
