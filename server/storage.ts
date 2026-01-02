@@ -12,6 +12,8 @@ import {
   campaigns,
   settings,
   auditLogs,
+  pages,
+  mediaLibrary,
   type Lead,
   type InsertLead,
   type Contact,
@@ -34,6 +36,10 @@ import {
   type InsertSetting,
   type AuditLog,
   type InsertAuditLog,
+  type Page,
+  type InsertPage,
+  type Media,
+  type InsertMedia,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, ilike, or, sql, gte, lte, isNull, asc } from "drizzle-orm";
@@ -149,6 +155,20 @@ export interface IStorage {
     topSources: Array<{ source: string; count: number }>;
     conversionRate: number;
   }>;
+  
+  // Pages (CMS)
+  getPages(): Promise<Page[]>;
+  getPage(id: string): Promise<Page | undefined>;
+  getPageBySlug(slug: string): Promise<Page | undefined>;
+  createPage(page: InsertPage): Promise<Page>;
+  updatePage(id: string, data: Partial<Page>): Promise<Page | undefined>;
+  deletePage(id: string): Promise<boolean>;
+  
+  // Media Library
+  getMedia(): Promise<Media[]>;
+  getMediaItem(id: string): Promise<Media | undefined>;
+  createMedia(media: InsertMedia): Promise<Media>;
+  deleteMedia(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -666,6 +686,60 @@ export class DatabaseStorage implements IStorage {
       topSources,
       conversionRate,
     };
+  }
+  
+  // Pages (CMS)
+  async getPages(): Promise<Page[]> {
+    return db.select().from(pages).orderBy(asc(pages.navOrder), asc(pages.title));
+  }
+  
+  async getPage(id: string): Promise<Page | undefined> {
+    const [page] = await db.select().from(pages).where(eq(pages.id, id));
+    return page;
+  }
+  
+  async getPageBySlug(slug: string): Promise<Page | undefined> {
+    const [page] = await db.select().from(pages).where(eq(pages.slug, slug));
+    return page;
+  }
+  
+  async createPage(page: InsertPage): Promise<Page> {
+    const [newPage] = await db.insert(pages).values(page).returning();
+    return newPage;
+  }
+  
+  async updatePage(id: string, data: Partial<Page>): Promise<Page | undefined> {
+    const [updated] = await db
+      .update(pages)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(pages.id, id))
+      .returning();
+    return updated;
+  }
+  
+  async deletePage(id: string): Promise<boolean> {
+    const result = await db.delete(pages).where(eq(pages.id, id));
+    return true;
+  }
+  
+  // Media Library
+  async getMedia(): Promise<Media[]> {
+    return db.select().from(mediaLibrary).orderBy(desc(mediaLibrary.createdAt));
+  }
+  
+  async getMediaItem(id: string): Promise<Media | undefined> {
+    const [media] = await db.select().from(mediaLibrary).where(eq(mediaLibrary.id, id));
+    return media;
+  }
+  
+  async createMedia(media: InsertMedia): Promise<Media> {
+    const [newMedia] = await db.insert(mediaLibrary).values(media).returning();
+    return newMedia;
+  }
+  
+  async deleteMedia(id: string): Promise<boolean> {
+    await db.delete(mediaLibrary).where(eq(mediaLibrary.id, id));
+    return true;
   }
 }
 

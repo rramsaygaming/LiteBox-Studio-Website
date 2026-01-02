@@ -304,3 +304,53 @@ export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
 
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type AuditLog = typeof auditLogs.$inferSelect;
+
+// Pages for CMS - editable page content with navigation visibility
+export const pages = pgTable("pages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slug: varchar("slug", { length: 100 }).notNull().unique(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  heroImage: varchar("hero_image", { length: 500 }),
+  heroHeadline: varchar("hero_headline", { length: 255 }),
+  heroSubheadline: text("hero_subheadline"),
+  content: jsonb("content"),
+  seoTitle: varchar("seo_title", { length: 255 }),
+  seoDescription: text("seo_description"),
+  showInHeader: boolean("show_in_header").default(false),
+  showInFooter: boolean("show_in_footer").default(false),
+  navOrder: integer("nav_order").default(0),
+  published: boolean("published").default(true),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: varchar("updated_by"),
+});
+
+export const insertPageSchema = createInsertSchema(pages).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export type InsertPage = z.infer<typeof insertPageSchema>;
+export type Page = typeof pages.$inferSelect;
+
+// Media library for uploaded images
+export const mediaLibrary = pgTable("media_library", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  originalName: varchar("original_name", { length: 255 }).notNull(),
+  mimeType: varchar("mime_type", { length: 100 }).notNull(),
+  size: integer("size").notNull(),
+  objectPath: varchar("object_path", { length: 500 }).notNull(),
+  altText: varchar("alt_text", { length: 255 }),
+  category: varchar("category", { length: 50 }),
+  uploadedBy: varchar("uploaded_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertMediaSchema = createInsertSchema(mediaLibrary).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertMedia = z.infer<typeof insertMediaSchema>;
+export type Media = typeof mediaLibrary.$inferSelect;
