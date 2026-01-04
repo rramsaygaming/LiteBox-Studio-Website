@@ -5,6 +5,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import { setupAuth, setupAuthRoutes } from "./auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { seedProductionData } from "./seed-production";
 
 const app = express();
 
@@ -66,6 +67,9 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Seed production database with initial data if empty
+  await seedProductionData();
+  
   // Setup authentication (email/password based)
   setupAuth(app);
   setupAuthRoutes(app);
