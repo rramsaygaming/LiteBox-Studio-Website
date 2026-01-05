@@ -61,7 +61,7 @@ export default function AdminContent() {
   });
 
   // Page Templates
-  const { data: templates } = useQuery<PageTemplate[]>({
+  const { data: templates, isLoading: loadingTemplates } = useQuery<PageTemplate[]>({
     queryKey: ["/api/templates"],
   });
 
@@ -1121,32 +1121,53 @@ export default function AdminContent() {
             {/* Template Selection */}
             <div className="border-t pt-4">
               <h4 className="text-sm font-medium mb-3">Page Template</h4>
-              <Select
-                value={pageDialog.data?.templateKey || ""}
-                onValueChange={(value) =>
-                  setPageDialog({
-                    ...pageDialog,
-                    data: { ...pageDialog.data, templateKey: value },
-                  })
-                }
-              >
-                <SelectTrigger data-testid="select-template">
-                  <SelectValue placeholder="Select a template" />
-                </SelectTrigger>
-                <SelectContent>
-                  {templates?.map((template) => (
-                    <SelectItem key={template.key} value={template.key}>
-                      {template.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {loadingTemplates ? (
+                <Skeleton className="h-9 w-full" />
+              ) : (
+                <Select
+                  value={pageDialog.data?.templateKey || ""}
+                  onValueChange={(value) =>
+                    setPageDialog({
+                      ...pageDialog,
+                      data: { ...pageDialog.data, templateKey: value },
+                    })
+                  }
+                >
+                  <SelectTrigger data-testid="select-template">
+                    <SelectValue placeholder="Select a template" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {templates?.map((template) => (
+                      <SelectItem key={template.key} value={template.key}>
+                        {template.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               {selectedTemplate?.description && (
                 <p className="text-xs text-muted-foreground mt-1">{selectedTemplate.description}</p>
               )}
             </div>
 
             {/* Content Blocks Editor */}
+            {loadingTemplates && pageDialog.data?.templateKey && (
+              <div className="border-t pt-4">
+                <h4 className="text-sm font-medium mb-3">Page Content</h4>
+                <div className="space-y-3">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              </div>
+            )}
+            {!loadingTemplates && pageDialog.data?.templateKey && !selectedTemplate && (
+              <div className="border-t pt-4">
+                <p className="text-sm text-muted-foreground">
+                  Template "{pageDialog.data.templateKey}" not found. Please select a different template.
+                </p>
+              </div>
+            )}
             {selectedTemplate && (
               <div className="border-t pt-4">
                 <h4 className="text-sm font-medium mb-3">Page Content</h4>

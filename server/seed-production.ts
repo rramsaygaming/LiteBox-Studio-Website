@@ -1,6 +1,72 @@
 import { db } from "./db";
-import { adminUsers, pages } from "@shared/schema";
+import { adminUsers, pages, pageTemplates } from "@shared/schema";
 import { sql } from "drizzle-orm";
+
+const initialTemplates = [
+  {
+    key: "home",
+    name: "Home Page",
+    description: "Full-screen hero with studios showcase and CTA",
+    blocks: [
+      { key: "hero", type: "hero", label: "Hero Section", order: 1, required: true },
+      { key: "intro", type: "text", label: "Introduction Text", order: 2 },
+      { key: "studios", type: "twoColumn", label: "Studios Showcase", order: 3 },
+      { key: "cta", type: "cta", label: "Call to Action", order: 4 }
+    ]
+  },
+  {
+    key: "space",
+    name: "Space/Facility Page",
+    description: "Header with hero image and two-column studio cards with stats",
+    blocks: [
+      { key: "header", type: "header", label: "Page Header", order: 1, required: true },
+      { key: "heroImage", type: "heroImage", label: "Featured Image", order: 2 },
+      { key: "studios", type: "twoColumn", label: "Studios", order: 3 },
+      { key: "stats", type: "stats", label: "Statistics", order: 4 }
+    ]
+  },
+  {
+    key: "whatwedo",
+    name: "What We Do / Services Overview",
+    description: "Service pillars with alternating layout, capabilities grid, and CTA",
+    blocks: [
+      { key: "header", type: "header", label: "Page Header", order: 1, required: true },
+      { key: "services", type: "servicePillars", label: "Service Pillars", order: 2 },
+      { key: "capabilities", type: "featureGrid", label: "Capabilities", order: 3 },
+      { key: "cta", type: "cta", label: "Call to Action", order: 4 }
+    ]
+  },
+  {
+    key: "service",
+    name: "Service Detail Page",
+    description: "Full hero with overlay, intro text, image list, features, and CTA",
+    blocks: [
+      { key: "hero", type: "hero", label: "Hero Section", order: 1, required: true },
+      { key: "intro", type: "text", label: "Introduction", order: 2 },
+      { key: "details", type: "imageList", label: "Service Details", order: 3 },
+      { key: "features", type: "featureGrid", label: "What's Included", order: 4 },
+      { key: "cta", type: "cta", label: "Call to Action", order: 5 }
+    ]
+  },
+  {
+    key: "work",
+    name: "Portfolio/Work Page",
+    description: "Showcase of case studies and work samples",
+    blocks: [
+      { key: "header", type: "header", label: "Page Header", order: 1, required: true },
+      { key: "intro", type: "text", label: "Introduction", order: 2 }
+    ]
+  },
+  {
+    key: "contact",
+    name: "Contact/Visit Page",
+    description: "Simple header with contact form focus",
+    blocks: [
+      { key: "header", type: "header", label: "Page Header", order: 1, required: true },
+      { key: "intro", type: "text", label: "Introduction", order: 2 }
+    ]
+  }
+];
 
 const initialPages = [
   {
@@ -234,13 +300,20 @@ export async function seedProductionData() {
     // Check if data already exists
     const existingPages = await db.select().from(pages).limit(1);
     const existingAdmins = await db.select().from(adminUsers).limit(1);
+    const existingTemplates = await db.select().from(pageTemplates).limit(1);
 
-    if (existingPages.length > 0 && existingAdmins.length > 0) {
-      console.log("[seed] Production database already has data, skipping seed");
-      return;
+    console.log("[seed] Checking production database state...");
+
+    // Always ensure templates exist (critical for CMS functionality)
+    if (existingTemplates.length === 0) {
+      console.log("[seed] Inserting page templates...");
+      for (const template of initialTemplates) {
+        await db.insert(pageTemplates).values(template as any).onConflictDoNothing();
+      }
+      console.log("[seed] Page templates inserted");
+    } else {
+      console.log("[seed] Page templates already exist");
     }
-
-    console.log("[seed] Seeding production database with initial data...");
 
     // Insert admin users if none exist
     if (existingAdmins.length === 0) {
@@ -249,6 +322,8 @@ export async function seedProductionData() {
         await db.insert(adminUsers).values(user).onConflictDoNothing();
       }
       console.log("[seed] Admin users inserted");
+    } else {
+      console.log("[seed] Admin users already exist");
     }
 
     // Insert pages if none exist
@@ -258,6 +333,8 @@ export async function seedProductionData() {
         await db.insert(pages).values(page as any).onConflictDoNothing();
       }
       console.log("[seed] Pages inserted");
+    } else {
+      console.log("[seed] Pages already exist");
     }
 
     console.log("[seed] Production database seeding complete");
